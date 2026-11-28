@@ -1,0 +1,9 @@
+/* The <Map> fills its parent, so the parent needs an explicit height. */
+.event-map {
+  width: 100%;
+  height: 60vh;
+  min-height: 320px;
+  border: var(--border-width) solid var(--color-outline);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+}
