@@ -92,6 +92,42 @@ a { color: inherit; text-decoration: none; }
   .ed-btn-going, .ce-actions .ui-button:first-child { min-width: 0; }
 }
 
+/* ---------- Board (map + list on one page) ---------- */
+.board__split { margin-top: var(--space-4); }
+.board__map-col { position: sticky; top: var(--space-3); }
+.board-map { width: 433px; max-width: 100%; aspect-ratio: 433 / 520; }
+.board-map__canvas { width: 100%; height: 100%; }
+.board-map__canvas[hidden] { display: none; }
+.board-map__message { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); text-align: center; padding: var(--space-3); }
+.board__list-col { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.board__header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
+.board__area { margin: 0; font-size: var(--text-sm); }
+.board__link { background: none; border: 0; padding: 0; font: inherit; color: var(--color-ink); text-decoration: underline; cursor: pointer; }
+.board__empty { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+.board__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+
+.event-card { display: block; color: var(--color-ink); border-radius: var(--radius-card); }
+.event-card:hover .ui-card { border-color: var(--color-ink); }
+.event-card:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+.event-card__row { display: flex; align-items: flex-start; gap: var(--space-2); }
+.event-card__text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.event-card__text p { margin: 0; overflow-wrap: anywhere; }
+.event-card__title { font-weight: var(--weight-semibold); font-size: 16px; }
+.event-card__meta { display: flex; align-items: center; gap: var(--space-1); flex-wrap: wrap; }
+.event-card__chip {
+  font-size: 12px; font-weight: var(--weight-semibold); line-height: 1;
+  padding: 5px 9px; border-radius: var(--radius-control);
+  border: var(--border-width) solid var(--color-outline); background: var(--color-field);
+}
+.event-card__chip--live { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-ink-inverse); }
+.event-card__spots { margin-left: auto; font-size: 12px; color: var(--color-muted); white-space: nowrap; }
+.event-card__spots--full { color: var(--color-danger); font-weight: var(--weight-semibold); }
+
+@media (max-width: 960px) {
+  .board__map-col { position: static; }
+  .board-map { width: 100%; aspect-ratio: 4 / 3; }
+}
+
 /* ---------- /design reference page ---------- */
 .ds { display: flex; flex-direction: column; gap: var(--space-3); }
 .ds-section { display: grid; grid-template-columns: 200px 1fr; gap: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border); }
