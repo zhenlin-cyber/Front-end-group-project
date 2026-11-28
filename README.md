@@ -91,15 +91,6 @@ import { Button, Card, Label } from '../components/ui'
 
 Page-specific layout (widths, grid, one-off margins) stays in `src/index.css` under a page prefix (for example `.ed-*` for event details).
 
-## Board layout
-
-The board is **one page at `/`** (`src/pages/Board.jsx`): map on the left, event list on the right, stacked on phones. Both show the same events.
-
-- `useUpcomingEvents()` (`src/lib/useUpcomingEvents.js`) live-loads events that haven't ended, soonest first.
-- `<EventMap>` (`src/components/EventMap.jsx`) draws one pin per event and reports the visible area when the map stops moving. The list then shows only events in view, with a "Show all" link. Needs `VITE_GOOGLE_MAPS_API_KEY`; without it the list still works and just isn't filtered by area.
-- `<EventCard>` (`src/components/EventCard.jsx`) is one row in the list and links to the event page.
-- The activity chips (All, Sports, Experiences, Nature, Arts) filter both the map and the list.
-
 ## Data model
 
 The security rules enforce these shapes, so writes that don't match will fail with `permission-denied`.
