@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { googleMapsKey, loadGoogleMaps } from '../lib/googleMaps'
+import { hasMapsKey, importMapsLibrary } from '../lib/maps'
 
 const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID?.trim() || 'DEMO_MAP_ID'
 
@@ -17,16 +17,15 @@ export default function EventMap({ events }) {
     container.current.append(mapElement)
 
     async function showMap() {
-      const maps = await loadGoogleMaps()
-      const [{ Map }, { AdvancedMarkerElement }] = await Promise.all([
-        maps.importLibrary('maps'),
-        maps.importLibrary('marker'),
+      const [{ Map, LatLngBounds }, { AdvancedMarkerElement }] = await Promise.all([
+        importMapsLibrary('maps'),
+        importMapsLibrary('marker'),
       ])
       if (cancelled) return
 
       const center = { lat: events[0].lat, lng: events[0].lng }
       const map = new Map(mapElement, { center, zoom: 15, mapId })
-      const bounds = new maps.LatLngBounds()
+      const bounds = new LatLngBounds()
       const locations = new Set()
 
       for (const event of events) {
@@ -76,6 +75,6 @@ export default function EventMap({ events }) {
 
 export function EventLocations({ events }) {
   if (events.length === 0) return <p className="muted">No events with mapped locations yet.</p>
-  if (!googleMapsKey) return <p className="muted">The event map is unavailable. Browse events below.</p>
+  if (!hasMapsKey()) return <p className="muted">The event map is unavailable. Browse events below.</p>
   return <EventMap events={events} />
 }
