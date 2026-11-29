@@ -16,6 +16,7 @@ Built with React (Vite), Firebase (Authentication + Firestore) and the Google Ma
 - [Using auth in your components](#using-auth-in-your-components)
 - [Data model](#data-model)
 - [Security rules](#security-rules)
+- [Deploying the site](#deploying-the-site)
 - [Team workflow](#team-workflow)
 - [Known limitations](#known-limitations)
 
@@ -186,6 +187,29 @@ firebase login
 firebase use --add            # pick our project
 firebase deploy --only firestore:rules
 ```
+
+## Deploying the site
+
+The site is hosted on **Firebase Hosting** at https://link-up-ed99b.web.app (also https://link-up-ed99b.firebaseapp.com). `firebase.json` serves the built `dist/` folder and sends every route to `index.html`, so links like `/board` and `/events/:id` work on refresh. `.firebaserc` points the CLI at our project.
+
+First time on your computer (needs to be an Editor on the Firebase project):
+
+```bash
+npx firebase-tools login
+```
+
+Then, from the project folder, to build and publish:
+
+```bash
+npm run deploy
+```
+
+The build bakes in the values from **your** `.env`, so check it has the Firebase config and a Maps key that allows the site's address. The deploy prints the live URL when it's done. Firebase keeps earlier releases: roll back under Hosting → Release history in the console.
+
+Before the first deploy, make sure:
+
+- Firebase console → Authentication → Settings → **Authorized domains** lists `link-up-ed99b.web.app` and `link-up-ed99b.firebaseapp.com` (Firebase adds them by default), or Google sign-in fails on the live site.
+- The Google Maps key's **website restrictions** include `https://link-up-ed99b.web.app` and `https://link-up-ed99b.firebaseapp.com`, or the maps show "Oops! Something went wrong."
 
 ## Team workflow
 
