@@ -81,3 +81,11 @@ export async function createEvent(host, eventId, e) {
   })
   return eventId
 }
+
+// An event has ended once its end time passes (or its start, if it has no end).
+// Ended events are locked: no new RSVPs or changes. The rules enforce this too.
+export function hasEnded(event, now = new Date()) {
+  const end = event.endsAt || event.startsAt
+  return Boolean(end && end <= now)
+}
+

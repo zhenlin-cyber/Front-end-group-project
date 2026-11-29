@@ -4,8 +4,8 @@ import { useAuth } from '../context/authContext'
 import { loadMyEvents, splitByEnd } from '../lib/myEvents'
 import { Body, Button, Card, DateTile, InfoRow, Label, Section, Stack, Tile, Title } from '../components/ui'
 
-// P4's attendance confirmation screen. Agree the real URL with P4 and change it here.
-const confirmAttendancePath = (eventId) => `/events/${eventId}/attendance`
+// Hosts confirm attendance with checkboxes on the event page once it's over.
+const confirmAttendancePath = (eventId) => `/events/${eventId}#attendance`
 
 // "Fri, Dec 4 · 3-5 PM"
 function formatWhen(start, end) {
@@ -91,11 +91,16 @@ export default function MyEventsPage() {
       key={e.id}
       event={e}
       action={
-        isPast && (
+        isPast &&
+        (e.attendedCount > 0 ? (
+          <span className="me-row__action me-attended">
+            {e.attendedCount} attended this event
+          </span>
+        ) : (
           <Button to={confirmAttendancePath(e.id)} className="me-row__action">
             Confirm attendance
           </Button>
-        )
+        ))
       }
     />
   )

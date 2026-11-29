@@ -25,7 +25,7 @@ Built with React (Vite), Firebase (Authentication + Firestore) and the Google Ma
 | --- | --- | --- |
 | Landing | `/` | The first page: what Link Up is, how it works, and links to the board |
 | Event board | `/board` | Map of upcoming events (hover a pin for a preview, click for details) and the list beside it |
-| Event details | `/events/:id` | Time, place, host, Going / Interested RSVPs with live counts. Who's going is shown to signed-in members only |
+| Event details | `/events/:id` | Time, place, host, Going / Interested RSVPs with live counts. Who's going is shown to signed-in members only. RSVPs close when the event ends; the host then gets checkboxes to confirm who came (counts toward their tier badge) |
 | Post event | `/events/new` | Form with a map location picker; capacity and expiry are enforced by the rules |
 | My events | `/my-events` | Events you're attending (upcoming split into Going and Interested) and hosting, upcoming and past |
 | Profile | `/profile/:uid` | Events attended and hosted, with tier badges (New, Regular, Local Fixture) |
@@ -164,7 +164,9 @@ All data lives in Firestore. The security rules enforce these shapes, so writes 
   checkedIn: false, createdAt }
 ```
 
-**`attendance/{eventId}_{userId}`**: created **only by the event's host**, only for people who RSVP'd. No record means a no-show, so no negative data is ever stored.
+RSVPs lock when the event ends: no new RSVPs, status changes or removals.
+
+**`attendance/{eventId}_{userId}`**: created **only by the event's host**, only for people who RSVP'd, and only once the event has ended. No record means a no-show, so no negative data is ever stored.
 ```js
 { eventId, userId, hostId, attended: true }
 ```

@@ -119,6 +119,7 @@ a { color: inherit; text-decoration: none; }
 .me-row__link { flex: 1 1 auto; min-width: 0; color: inherit; text-decoration: none; }
 .me-row__action { flex: none; }
 .me-hint { margin: 0; font-size: 13px; }
+.me-attended { font-size: 13px; font-weight: var(--weight-semibold); white-space: nowrap; }
 .me-row { transition: border-color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out), transform var(--motion-fast) var(--ease-out); }
 .me-row:hover { border-color: var(--color-ink); box-shadow: var(--shadow-raised); transform: translateY(-2px); }
 .me-row--interested { border-style: dashed; }
@@ -129,6 +130,18 @@ a { color: inherit; text-decoration: none; }
 .me-status--going { background: var(--color-ink); color: var(--color-ink-inverse); }
 .me-status--interested { background: var(--color-field); color: var(--color-ink); border-style: dashed; }
 @media (prefers-reduced-motion: reduce) { .me-row:hover { transform: none; } }
+
+/* ---------- Attendance checkboxes (event details, host, after the event) ---------- */
+.ed-ended { margin: 0; }
+.ed-attendance { display: flex; flex-direction: column; gap: var(--space-1); scroll-margin-top: var(--space-4); }
+.ed-attendance .ui-body { margin: 0; }
+.ed-attendance .ui-people-list__items > li { align-items: center; gap: var(--space-2); }
+.ed-check {
+  flex: none; width: 20px; height: 20px; margin: 0; cursor: pointer;
+  accent-color: var(--color-ink);
+}
+.ed-check:disabled { cursor: progress; opacity: 0.5; }
+.ed-check:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
 
 /* ---------- Event board ---------- */
 .event-board { display: flex; flex-direction: column; gap: var(--space-3); }

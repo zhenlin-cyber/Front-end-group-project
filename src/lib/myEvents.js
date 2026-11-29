@@ -18,13 +18,21 @@ async function loadEvents(ids) {
 
 // One-time read of everything the My Events page shows for `uid`:
 //   attending: events the user RSVP'd to (each with `myStatus`: 'going' | 'interested')
-//   hosting:   events where hostId == uid
+//   hosting:   events where hostId == uid (each with `attendedCount`, how many
+//              guests the host confirmed came)
 // Neither list is split into upcoming/past here; see splitByEnd below.
 export async function loadMyEvents(uid) {
-  const [rsvpSnap, hostedSnap] = await Promise.all([
+  const [rsvpSnap, hostedSnap, attendanceSnap] = await Promise.all([
     getDocs(query(collection(db, 'rsvps'), where('userId', '==', uid))),
     getDocs(query(collection(db, 'events'), where('hostId', '==', uid))),
+    getDocs(query(collection(db, 'attendance'), where('hostId', '==', uid))),
   ])
+
+  const attendedByEvent = new Map()
+  attendanceSnap.docs.forEach((d) => {
+    const { eventId } = d.data()
+    if (typeof eventId === 'string') attendedByEvent.set(eventId, (attendedByEvent.get(eventId) || 0) + 1)
+  })
 
   const statusByEvent = new Map()
   rsvpSnap.docs.forEach((d) => {
@@ -36,7 +44,10 @@ export async function loadMyEvents(uid) {
     ...e,
     myStatus: statusByEvent.get(e.id),
   }))
-  const hosting = hostedSnap.docs.map(readEvent)
+  const hosting = hostedSnap.docs.map((d) => {
+    const e = readEvent(d)
+    return { ...e, attendedCount: attendedByEvent.get(e.id) || 0 }
+  })
   return { attending, hosting }
 }
 

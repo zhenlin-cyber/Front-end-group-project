@@ -26,6 +26,11 @@ service cloud.firestore {
       return rsvp.get('status', 'going') == 'going';
     }
 
+    // RSVPs lock when the event ends: no new ones, no changes, no removals.
+    function eventOpen(eventId) {
+      return request.time < get(eventPath(eventId)).data.endsAt;
+    }
+
     function validStatus(rsvp) {
       return rsvp.get('status', 'going') in ['going', 'interested'];
     }
@@ -141,6 +146,7 @@ service cloud.firestore {
         && rsvpId == request.resource.data.eventId + '_' + request.auth.uid
         && validStatus(request.resource.data)
         && exists(eventPath(request.resource.data.eventId))
+        && eventOpen(request.resource.data.eventId)
         && goingCountMoves(request.resource.data.eventId,
              (isGoing(request.resource.data) ? 1 : 0));
       // Users can update their own RSVP (e.g. checkedIn, status) but not move it.
@@ -149,23 +155,28 @@ service cloud.firestore {
         && request.resource.data.userId == resource.data.userId
         && request.resource.data.eventId == resource.data.eventId
         && validStatus(request.resource.data)
+        && eventOpen(resource.data.eventId)
         && goingCountMoves(resource.data.eventId,
              (isGoing(request.resource.data) ? 1 : 0) - (isGoing(resource.data) ? 1 : 0));
       // If the event is already gone there's no count to keep in step.
       allow delete: if signedIn()
         && resource.data.userId == request.auth.uid
         && (!exists(eventPath(resource.data.eventId))
-            || goingCountMoves(resource.data.eventId, 0 - (isGoing(resource.data) ? 1 : 0)));
+            || (eventOpen(resource.data.eventId)
+                && goingCountMoves(resource.data.eventId, 0 - (isGoing(resource.data) ? 1 : 0))));
     }
 
     // ---------- attendance/{eventId_userId} ----------
-    // Created only by the event's host. No record = no-show, so nothing negative is ever stored.
+    // Created only by the event's host, once the event has ended.
+    // No record = no-show, so nothing negative is ever stored.
     match /attendance/{attendanceId} {
       allow read: if signedIn();
       allow create: if signedIn()
         && attendanceId == request.resource.data.eventId + '_' + request.resource.data.userId
+        && request.resource.data.keys().hasOnly(['eventId', 'userId', 'hostId', 'attended'])
         && request.resource.data.hostId == request.auth.uid
         && get(eventPath(request.resource.data.eventId)).data.hostId == request.auth.uid
+        && get(eventPath(request.resource.data.eventId)).data.endsAt <= request.time
         && request.resource.data.attended == true
         // hosts can't confirm themselves...
         && request.resource.data.userId != request.auth.uid

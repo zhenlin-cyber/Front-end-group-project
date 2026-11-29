@@ -4,8 +4,9 @@ import { collection, doc, onSnapshot, query, where } from 'firebase/firestore'
 import { db } from '../firebase'
 import { useAuth } from '../context/authContext'
 import { getUserProfile } from '../lib/users'
-import { readEvent } from '../lib/events'
-import { EventFullError, GOING, INTERESTED, removeRsvp, rsvpStatus, setRsvp } from '../lib/rsvps'
+import { hasEnded, readEvent } from '../lib/events'
+import { confirmAttendance, unconfirmAttendance, watchAttendance } from '../lib/attendance'
+import { EventEndedError, EventFullError, GOING, INTERESTED, removeRsvp, rsvpStatus, setRsvp } from '../lib/rsvps'
 import {
   BackLink,
   Body,
@@ -55,6 +56,9 @@ export default function EventDetails() {
   const [host, setHost] = useState(null)
   const [saving, setSaving] = useState(null) // the status being saved, for the button's spinner
   const [rsvpError, setRsvpError] = useState('')
+  const [attendedResult, setAttended] = useState({ eventId: null, ids: null })
+  const [savingAttendance, setSavingAttendance] = useState(() => new Set()) // user IDs being saved
+  const [attendanceError, setAttendanceError] = useState('')
 
   useEffect(() => {
     const unsubEvent = onSnapshot(
@@ -88,6 +92,27 @@ export default function EventDetails() {
   const status = eventResult.eventId === eventId ? eventResult.status : 'loading'
   const event = eventResult.event
   const hostId = status === 'ready' ? event.hostId : null
+  const ended = status === 'ready' && hasEnded(event)
+  const isHost = Boolean(uid) && uid === hostId
+
+  // After the event, the host ticks off who actually came (see lib/attendance.js).
+  const canConfirm = isHost && ended
+  useEffect(() => {
+    if (!canConfirm) return
+    return watchAttendance(
+      eventId,
+      (ids) => setAttended({ eventId, ids }),
+      (err) => console.error('Attendance listener failed:', err),
+    )
+  }, [eventId, canConfirm])
+
+  // My Events links here with #attendance; scroll there once the list renders.
+  const attendanceReady = canConfirm && attendedResult.eventId === eventId
+  useEffect(() => {
+    if (attendanceReady && window.location.hash === '#attendance') {
+      document.getElementById('attendance')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [attendanceReady])
 
   // users/{uid} is only readable when signed in, so signed-out visitors see "Host".
   useEffect(() => {
@@ -118,6 +143,41 @@ export default function EventDetails() {
   const goingCount = event.goingCount ?? going.length
   const isFull = capacity != null && goingCount >= capacity && myStatus !== GOING
   const hostProfile = host?.uid === hostId ? host : null
+  // Past events are locked: no new RSVPs or changes (the rules enforce this too).
+  const attended = canConfirm && attendedResult.eventId === eventId ? attendedResult.ids : null
+  // The rules don't let hosts confirm themselves.
+  const guests = rsvps.filter((r) => typeof r.userId === 'string' && r.userId !== hostId)
+  const confirmedCount = attended ? guests.filter((r) => attended.has(r.userId)).length : 0
+
+  const toggleAttended = async (person) => {
+    setAttendanceError('')
+    setSavingAttendance((s) => new Set(s).add(person.uid))
+    try {
+      if (attended.has(person.uid)) await unconfirmAttendance(eventId, person.uid)
+      else await confirmAttendance(eventId, user.uid, person.uid)
+    } catch (err) {
+      console.error(err)
+      setAttendanceError(`Couldn't update ${person.name}. Try again.`)
+    } finally {
+      setSavingAttendance((s) => {
+        const next = new Set(s)
+        next.delete(person.uid)
+        return next
+      })
+    }
+  }
+
+  const attendCheckbox = (person) =>
+    person.uid && person.uid !== hostId ? (
+      <input
+        type="checkbox"
+        className="ed-check"
+        checked={attended.has(person.uid)}
+        disabled={savingAttendance.has(person.uid)}
+        onChange={() => toggleAttended(person)}
+        aria-label={`${person.name} attended`}
+      />
+    ) : null
 
   const choose = async (next) => {
     setSaving(next)
@@ -126,7 +186,9 @@ export default function EventDetails() {
       if (myStatus === next) await removeRsvp(eventId, user.uid)
       else await setRsvp(eventId, user, next)
     } catch (err) {
-      if (err instanceof EventFullError) {
+      if (err instanceof EventEndedError) {
+        setRsvpError('This event has ended, so RSVPs are closed.')
+      } else if (err instanceof EventFullError) {
         setRsvpError('Sorry, the last spot was just taken.')
       } else {
         console.error(err)
@@ -144,7 +206,12 @@ export default function EventDetails() {
 
   return (
     <div className="ui-page-wide">
-      <BackLink to="/board">Back to event map</BackLink>
+      {/* Past events are reached from My Events; the board only shows current ones. */}
+      {ended && user ? (
+        <BackLink to="/my-events">Back to my events</BackLink>
+      ) : (
+        <BackLink to="/board">Back to event map</BackLink>
+      )}
 
       <div className="ui-split">
         <LocationCard
@@ -170,45 +237,59 @@ export default function EventDetails() {
             />
           )}
 
-          <Card as="section">
-            <Label>RSVP</Label>
-            {user ? (
-              <>
-                <Person
-                  name={user.email ? `${user.displayName}, ${user.email}` : user.displayName}
-                  photoURL={user.photoURL}
-                />
+          {/* Past events: RSVPs are closed, so the host gets no RSVP card and
+              everyone else just sees what they'd said. */}
+          {!(ended && isHost) && (
+            <Card as="section">
+              <Label>RSVP</Label>
+              {ended ? (
+                <Body className="ed-ended">
+                  {myStatus === GOING
+                    ? 'You marked yourself as going.'
+                    : myStatus === INTERESTED
+                      ? 'You marked yourself as interested.'
+                      : user
+                        ? "You didn't RSVP to this event."
+                        : 'This event has ended.'}
+                </Body>
+              ) : user ? (
+                <>
+                  <Person
+                    name={user.email ? `${user.displayName}, ${user.email}` : user.displayName}
+                    photoURL={user.photoURL}
+                  />
+                  <ButtonGroup fill>
+                    <Button
+                      variant={myStatus !== INTERESTED ? 'primary' : 'secondary'}
+                      className="ed-btn-going"
+                      aria-pressed={myStatus === GOING}
+                      disabled={Boolean(saving) || isFull}
+                      loading={saving === GOING}
+                      onClick={() => choose(GOING)}
+                    >
+                      {myStatus === GOING ? "You're going ✓" : isFull ? 'Full' : 'Going'}
+                    </Button>
+                    <Button
+                      variant={myStatus === INTERESTED ? 'primary' : 'secondary'}
+                      aria-pressed={myStatus === INTERESTED}
+                      disabled={Boolean(saving)}
+                      loading={saving === INTERESTED}
+                      onClick={() => choose(INTERESTED)}
+                    >
+                      {myStatus === INTERESTED ? 'Interested ✓' : 'Interested'}
+                    </Button>
+                  </ButtonGroup>
+                  {rsvpError && <p className="error">{rsvpError}</p>}
+                </>
+              ) : (
                 <ButtonGroup fill>
-                  <Button
-                    variant={myStatus !== INTERESTED ? 'primary' : 'secondary'}
-                    className="ed-btn-going"
-                    aria-pressed={myStatus === GOING}
-                    disabled={Boolean(saving) || isFull}
-                    loading={saving === GOING}
-                    onClick={() => choose(GOING)}
-                  >
-                    {myStatus === GOING ? "You're going ✓" : isFull ? 'Full' : 'Going'}
-                  </Button>
-                  <Button
-                    variant={myStatus === INTERESTED ? 'primary' : 'secondary'}
-                    aria-pressed={myStatus === INTERESTED}
-                    disabled={Boolean(saving)}
-                    loading={saving === INTERESTED}
-                    onClick={() => choose(INTERESTED)}
-                  >
-                    {myStatus === INTERESTED ? 'Interested ✓' : 'Interested'}
+                  <Button to="/login" state={{ from: { pathname: `/events/${eventId}` } }} variant="primary">
+                    Sign in to RSVP
                   </Button>
                 </ButtonGroup>
-                {rsvpError && <p className="error">{rsvpError}</p>}
-              </>
-            ) : (
-              <ButtonGroup fill>
-                <Button to="/login" state={{ from: { pathname: `/events/${eventId}` } }} variant="primary">
-                  Sign in to RSVP
-                </Button>
-              </ButtonGroup>
-            )}
-          </Card>
+              )}
+            </Card>
+          )}
 
           {event.description && (
             <Section title="Description">
@@ -225,12 +306,30 @@ export default function EventDetails() {
           </Section>
 
           {user ? (
-            <div className="ed-people-columns">
-              <PeopleList
-                title={capacity != null ? `Going (${going.length}/${capacity})` : `Going (${going.length})`}
-                people={going.map(toPerson)}
-              />
-              <PeopleList title={`Interested (${interested.length})`} people={interested.map(toPerson)} />
+            <div id="attendance" className={canConfirm ? 'ed-attendance' : undefined}>
+              {canConfirm && (
+                <>
+                  <Label>
+                    Confirm attendance{attended ? ` · ${confirmedCount} of ${guests.length} confirmed` : ''}
+                  </Label>
+                  <Body className="muted">
+                    Check everyone who showed up. It counts toward their badge. No-shows are never recorded.
+                  </Body>
+                </>
+              )}
+              <div className="ed-people-columns">
+                <PeopleList
+                  title={capacity != null ? `Going (${going.length}/${capacity})` : `Going (${going.length})`}
+                  people={going.map(toPerson)}
+                  renderLeading={attended ? attendCheckbox : undefined}
+                />
+                <PeopleList
+                  title={`Interested (${interested.length})`}
+                  people={interested.map(toPerson)}
+                  renderLeading={attended ? attendCheckbox : undefined}
+                />
+              </div>
+              {attendanceError && <p className="error">{attendanceError}</p>}
             </div>
           ) : (
             <Section title={capacity != null ? `Going (${goingCount}/${capacity})` : `Going (${goingCount})`}>

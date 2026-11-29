@@ -1,4 +1,4 @@
-import { doc, runTransaction, serverTimestamp } from 'firebase/firestore'
+import { doc, runTransaction, serverTimestamp, Timestamp } from 'firebase/firestore'
 import { db } from '../firebase'
 
 // RSVP status. Older RSVPs without a status count as "going".
@@ -17,6 +17,14 @@ export class EventFullError extends Error {
   }
 }
 
+// Thrown when the event has already ended. Past events are locked.
+export class EventEndedError extends Error {
+  constructor() {
+    super('This event has ended.')
+    this.name = 'EventEndedError'
+  }
+}
+
 const isGoing = (snap) => snap.exists() && rsvpStatus(snap.data()) === GOING
 
 // Each event keeps a `goingCount`. Every RSVP change updates the RSVP and the
@@ -32,6 +40,8 @@ async function changeRsvp(eventId, uid, write) {
     const [eventSnap, rsvpSnap] = await Promise.all([tx.get(eventRef), tx.get(rsvpRef)])
     const willGo = write(tx, rsvpRef, rsvpSnap)
     if (!eventSnap.exists()) return // event deleted; just tidy up the RSVP
+    const { endsAt } = eventSnap.data()
+    if (endsAt instanceof Timestamp && endsAt.toMillis() <= Date.now()) throw new EventEndedError()
 
     const delta = (willGo ? 1 : 0) - (isGoing(rsvpSnap) ? 1 : 0)
     if (delta === 0) return
