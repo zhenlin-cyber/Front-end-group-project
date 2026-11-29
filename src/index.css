@@ -98,3 +98,11 @@ a { color: inherit; text-decoration: none; }
 .ds-section > div { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 
 .location-search { display: flex; gap: var(--space-1); }
+
+/* ---------- My events ---------- */
+.me-page { max-width: var(--column-main); margin-inline: auto; }
+.me-group { font-size: 20px; }
+.me-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.me-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.me-row__link { flex: 1 1 auto; min-width: 0; color: inherit; text-decoration: none; }
+.me-row__action { flex: none; }
