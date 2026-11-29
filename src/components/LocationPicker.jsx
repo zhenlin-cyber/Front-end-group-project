@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { DEFAULT_CENTER, hasMapsKey, importMapsLibrary } from '../lib/maps'
+import { DEFAULT_CENTER, hasMapsKey, importMapsLibrary } from '../lib/googleMaps'
 import { Button, Field, Input } from './ui'
 import LocationCard from './LocationCard'
 

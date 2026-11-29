@@ -15,9 +15,19 @@ function formatWhen(start, end) {
   return end ? `${day} · ${time(start)} – ${time(end)}` : `${day} · ${time(start)}`
 }
 
-function EventRow({ event, note, action }) {
+// Going is a solid pill, Interested an outlined one, so the two read apart at a glance.
+function StatusBadge({ status }) {
+  const going = status !== 'interested'
   return (
-    <Card as="li" className="me-row">
+    <span className={`me-status ${going ? 'me-status--going' : 'me-status--interested'}`}>
+      {going ? 'Going' : 'Interested'}
+    </span>
+  )
+}
+
+function EventRow({ event, note, badge, action }) {
+  return (
+    <Card as="li" className={`me-row ${badge === 'interested' ? 'me-row--interested' : ''}`.trim()}>
       <Link to={`/events/${event.id}`} className="me-row__link">
         <InfoRow
           leading={event.startsAt ? <DateTile date={event.startsAt} /> : <Tile size={48} aria-hidden="true" />}
@@ -25,14 +35,16 @@ function EventRow({ event, note, action }) {
           subtitle={[formatWhen(event.startsAt, event.endsAt), event.locationName, note].filter(Boolean).join(' · ')}
         />
       </Link>
+      {badge && <StatusBadge status={badge} />}
       {action}
     </Card>
   )
 }
 
-function EventList({ title, events, empty, renderRow }) {
+function EventList({ title, events, empty, renderRow, hint }) {
   return (
     <Section title={`${title} (${events.length})`}>
+      {hint && events.length > 0 && <Body className="muted me-hint">{hint}</Body>}
       {events.length === 0 ? (
         <Body className="muted">{empty}</Body>
       ) : (
@@ -70,9 +82,10 @@ export default function MyEventsPage() {
   if (status === 'loading') return <p className="center muted">Loading your events…</p>
   if (status === 'error') return <p className="center error">Couldn't load your events. Try refreshing.</p>
 
-  const attendingRow = (e) => (
-    <EventRow key={e.id} event={e} note={e.myStatus === 'interested' ? 'Interested' : 'Going'} />
-  )
+  // Upcoming RSVPs are split, so "I'm in" and "maybe" don't blur together.
+  const upcomingGoing = attending.upcoming.filter((e) => e.myStatus !== 'interested')
+  const upcomingInterested = attending.upcoming.filter((e) => e.myStatus === 'interested')
+  const attendingRow = (e) => <EventRow key={e.id} event={e} badge={e.myStatus === 'interested' ? 'interested' : 'going'} />
   const hostingRow = (e, isPast) => (
     <EventRow
       key={e.id}
@@ -94,12 +107,31 @@ export default function MyEventsPage() {
 
         <Stack>
           <Label as="h2" className="me-group">Attending</Label>
-          <EventList
-            title="Upcoming"
-            events={attending.upcoming}
-            empty="You haven't RSVP'd to any upcoming events."
-            renderRow={attendingRow}
-          />
+          {attending.upcoming.length === 0 ? (
+            <EventList
+              title="Upcoming"
+              events={[]}
+              empty="You haven't RSVP'd to any upcoming events."
+              renderRow={attendingRow}
+            />
+          ) : (
+            <>
+              <EventList
+                title="Upcoming · Going"
+                events={upcomingGoing}
+                empty="Nothing you've committed to yet."
+                renderRow={attendingRow}
+                hint="You've saved a spot. Hosts count on you showing up."
+              />
+              <EventList
+                title="Upcoming · Interested"
+                events={upcomingInterested}
+                empty="No maybes right now."
+                renderRow={attendingRow}
+                hint="No spot held. Switch to Going on the event page if you decide to come."
+              />
+            </>
+          )}
           <EventList
             title="Past"
             events={attending.past}
