@@ -1,6 +1,5 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './context/AuthProvider'
-import { useAuth } from './context/authContext'
 import Navbar from './components/Navbar'
 import PageTransition from './components/PageTransition'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -13,13 +12,6 @@ import DesignSystem from './pages/DesignSystem'
 import CreateEvent from './pages/CreateEvent'
 import MyEventsPage from './pages/MyEventsPage'
 
-// "/" is the landing page for visitors and the board once you're signed in.
-function Home() {
-  const { user, loading } = useAuth()
-  if (loading) return <p className="center muted">Loading…</p>
-  return user ? <EventBoard /> : <Landing />
-}
-
 export default function App() {
   return (
     <AuthProvider>
@@ -29,8 +21,9 @@ export default function App() {
           <PageTransition>
             <Routes>
               {/* Public */}
-              <Route path="/" element={<Home />} />
-              <Route path="/about" element={<Landing />} />
+              {/* The landing page is the first page for everyone; the board is at /board. */}
+              <Route path="/" element={<Landing />} />
+              <Route path="/about" element={<Navigate to="/" replace />} />
               <Route path="/board" element={<EventBoard />} />
               <Route path="/login" element={<Login />} />
               <Route path="/design" element={<DesignSystem />} />

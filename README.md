@@ -23,8 +23,8 @@ Built with React (Vite), Firebase (Authentication + Firestore) and the Google Ma
 
 | Page | Route | What it does |
 | --- | --- | --- |
-| Landing | `/` (signed out), `/about` | What Link Up is, how it works, and links to the board |
-| Event board | `/` (signed in), `/board` | Map of upcoming events (hover a pin for a preview, click for details) and the list beside it |
+| Landing | `/` | The first page: what Link Up is, how it works, and links to the board |
+| Event board | `/board` | Map of upcoming events (hover a pin for a preview, click for details) and the list beside it |
 | Event details | `/events/:id` | Time, place, host, Going / Interested RSVPs with live counts. Who's going is shown to signed-in members only |
 | Post event | `/events/new` | Form with a map location picker; capacity and expiry are enforced by the rules |
 | My events | `/my-events` | Events you're attending (upcoming split into Going and Interested) and hosting, upcoming and past |

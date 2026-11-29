@@ -63,7 +63,7 @@ function HeroPicture() {
   )
 }
 
-// What Link Up is, for people who haven't signed in yet (also at /about).
+// What Link Up is: the first page everyone sees, at "/".
 export default function Landing() {
   const { user } = useAuth()
 
