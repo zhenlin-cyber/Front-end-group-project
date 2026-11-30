@@ -9,6 +9,7 @@ import EventDetails from './pages/EventDetails'
 import DesignSystem from './pages/DesignSystem'
 import CreateEvent from './pages/CreateEvent'
 import MyEventsPage from './pages/MyEventsPage'
+import ConfirmAttendance from './pages/ConfirmAttendance'
 
 export default function App() {
   return (
@@ -31,6 +32,10 @@ export default function App() {
             <Route
               path="/events/new"
               element={<ProtectedRoute><CreateEvent /></ProtectedRoute>}
+            />
+            <Route
+              path="/events/:eventId/attendance"
+              element={<ProtectedRoute><ConfirmAttendance /></ProtectedRoute>}
             />
             <Route
               path="/my-events"
