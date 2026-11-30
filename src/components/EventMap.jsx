@@ -101,6 +101,20 @@ function EventDetailCard({ event, onClose }) {
   )
 }
 
+// Frames `events` on the map, leaving `padding` clear around the edges. A
+// single location (or several pins on one spot) is centred instead, since
+// fitting a zero-size area would zoom all the way in.
+function fitTo(map, LatLngBounds, events, padding) {
+  const bounds = new LatLngBounds()
+  const locations = new Set()
+  for (const e of events) {
+    bounds.extend({ lat: e.lat, lng: e.lng })
+    locations.add(`${e.lat},${e.lng}`)
+  }
+  if (locations.size > 1) map.fitBounds(bounds, padding)
+  else map.setCenter({ lat: events[0].lat, lng: events[0].lng })
+}
+
 // Board map (Philmon's). Fills its parent; the board floats its search bar
 // and results panel on top. One pin per event:
 //   hover a pin  → a label with the title and time
@@ -112,6 +126,9 @@ export default function EventMap({ events, highlightId, padding = 64 }) {
   const canvasRef = useRef(null)
   const mapRef = useRef(null) // { map, tooltip, AdvancedMarkerElement, LatLngBounds }
   const fittedRef = useRef(false)
+  // Read by the fit below without rebuilding the pins when it changes.
+  const paddingRef = useRef(padding)
+  paddingRef.current = padding
   const markersRef = useRef(new Map()) // id → { marker, pin }
   const [status, setStatus] = useState(googleMapsKey ? 'loading' : 'no-key')
   const [selectedId, setSelectedId] = useState(null)
@@ -153,14 +170,9 @@ export default function EventMap({ events, highlightId, padding = 64 }) {
     const { map, tooltip, AdvancedMarkerElement, LatLngBounds } = mapRef.current
     const markers = markersRef.current
     const cleanups = []
-    const bounds = new LatLngBounds()
-    const locations = new Set()
 
     for (const event of events) {
       const position = { lat: event.lat, lng: event.lng }
-      bounds.extend(position)
-      locations.add(`${event.lat},${event.lng}`)
-
       const pin = makePin(event)
       const marker = new AdvancedMarkerElement({ map, position, content: pin, title: event.title, gmpClickable: true })
       const showTip = () => {
@@ -186,11 +198,10 @@ export default function EventMap({ events, highlightId, padding = 64 }) {
     }
 
     // Zoom to the events the first time there are some; after that, leave the
-    // view where the person put it.
+    // view where the person put it (unless the layout changes; see below).
     if (!fittedRef.current && events.length > 0) {
       fittedRef.current = true
-      if (locations.size > 1) map.fitBounds(bounds, padding)
-      else map.setCenter({ lat: events[0].lat, lng: events[0].lng })
+      fitTo(map, LatLngBounds, events, paddingRef.current)
     }
     styleMarkers(markers, selectedId, highlightId)
 
@@ -201,7 +212,21 @@ export default function EventMap({ events, highlightId, padding = 64 }) {
     }
     // selectedId/highlightId are applied by the effect below; listing them
     // here would rebuild every pin on hover.
-  }, [events, status, padding])
+  }, [events, status])
+
+  // A new padding means the layout around the map changed (the board's
+  // results panel moved between the side and below). The old view was framed
+  // for the old layout, so refit the pins shown now.
+  const eventsRef = useRef(events)
+  eventsRef.current = events
+  const lastPaddingRef = useRef(padding)
+  useEffect(() => {
+    if (lastPaddingRef.current === padding) return
+    lastPaddingRef.current = padding
+    if (status !== 'ready' || !fittedRef.current || eventsRef.current.length === 0) return
+    const { map, LatLngBounds } = mapRef.current
+    fitTo(map, LatLngBounds, eventsRef.current, padding)
+  }, [padding, status])
 
   // Selected and highlighted pins grow; done on the existing pins, so nothing is rebuilt.
   useEffect(() => styleMarkers(markersRef.current, selectedId, highlightId), [selectedId, highlightId, status])

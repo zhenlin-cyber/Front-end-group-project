@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { collection, onSnapshot, query, where } from 'firebase/firestore'
 import EventMap from '../components/EventMap'
 import Icon from '../components/ActivityIcon'
@@ -22,15 +22,23 @@ const matchesSearch = (event, words) => {
 
 // Room the map leaves for the search bar and results panel when it zooms to
 // fit the pins (matches the layout in index.css; narrow screens stack instead).
-const MAP_PADDING = window.matchMedia('(min-width: 900px)').matches
-  ? { top: 72, right: 64, bottom: 64, left: 420 }
-  : 48
+// Followed live, so crossing the breakpoint (resizing, rotating a tablet)
+// refits the map for the new layout.
+const WIDE_LAYOUT = window.matchMedia('(min-width: 900px)')
+const WIDE_PADDING = { top: 72, right: 64, bottom: 64, left: 420 }
+const NARROW_PADDING = 48
+const watchLayout = (onChange) => {
+  WIDE_LAYOUT.addEventListener('change', onChange)
+  return () => WIDE_LAYOUT.removeEventListener('change', onChange)
+}
+const isWideLayout = () => WIDE_LAYOUT.matches
 
 // The event board (/board): a full-screen map of upcoming events, with search
 // and activity filters on top (Create event and My events are in the navbar) and the matching events listed on the left.
 // Events update live, and each one drops off the board when it ends.
 export default function EventBoard() {
   const { user } = useAuth()
+  const mapPadding = useSyncExternalStore(watchLayout, isWideLayout) ? WIDE_PADDING : NARROW_PADDING
   const [events, setEvents] = useState(null) // null = still loading
   const [error, setError] = useState(false)
   const [now, setNow] = useState(() => Date.now()) // the time used to hide ended events
@@ -139,7 +147,7 @@ export default function EventBoard() {
   return (
     <section className="board">
       <h1 className="visually-hidden">Event map</h1>
-      <EventMap events={mappedEvents} highlightId={hoveredId} padding={MAP_PADDING} />
+      <EventMap events={mappedEvents} highlightId={hoveredId} padding={mapPadding} />
 
       <div className="board-toolbar">
         <label className="board-search">
