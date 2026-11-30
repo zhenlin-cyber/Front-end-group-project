@@ -2,8 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { collection, onSnapshot } from 'firebase/firestore'
 import { Link } from 'react-router-dom'
 import { EventLocations } from '../components/EventMap'
-import { Title } from '../components/ui'
+import { Card, DateTile, InfoRow, Title } from '../components/ui'
 import { db } from '../firebase'
+import { readEvent } from '../lib/events'
+
+// "Sat, Nov 28 · 3:00 PM"
+const formatStart = (d) =>
+  d ? `${d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} · ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}` : 'Time TBD'
 
 function hasCoordinates({ lat, lng }) {
   return Number.isFinite(lat) && Math.abs(lat) <= 90 &&
@@ -14,13 +19,16 @@ export default function EventBoard() {
   const [events, setEvents] = useState(null)
   const [error, setError] = useState(false)
   const [now, setNow] = useState(() => Date.now())
+  const [hoveredId, setHoveredId] = useState(null) // list row under the mouse → its pin grows
 
   useEffect(() => {
     const stop = onSnapshot(
       collection(db, 'events'),
       (snapshot) => {
         setNow(Date.now())
-        setEvents(snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id })))
+        // readEvent checks each field's type (dates become Dates); expiresAt
+        // stays a Firestore Timestamp for the expiry logic below.
+        setEvents(snapshot.docs.map((doc) => ({ ...readEvent(doc), expiresAt: doc.data().expiresAt })))
       },
       (err) => {
         console.error('Event board listener failed:', err)
@@ -42,7 +50,9 @@ export default function EventBoard() {
   }, [nextExpiration, now])
 
   const [eventList, mappedEvents] = useMemo(() => {
-    const active = (events || []).filter((event) => (event.expiresAt?.toMillis?.() ?? Infinity) > now)
+    const active = (events || [])
+      .filter((event) => (event.expiresAt?.toMillis?.() ?? Infinity) > now)
+      .sort((a, b) => (a.startsAt?.getTime() ?? Infinity) - (b.startsAt?.getTime() ?? Infinity))
     return [active, active.filter(hasCoordinates)]
   }, [events, now])
 
@@ -57,13 +67,26 @@ export default function EventBoard() {
         <>
           {eventList.length > 0 ? (
             <>
-              <EventLocations events={mappedEvents} />
+              <EventLocations events={mappedEvents} highlightId={hoveredId} />
               <h2>Events</h2>
               <ul className="event-board-list">
                 {eventList.map((event) => (
-                  <li key={event.id}>
-                    <Link to={`/events/${encodeURIComponent(event.id)}`}>{event.title || 'Link Up event'}</Link>
-                    {event.locationName && <div className="muted">{event.locationName}</div>}
+                  <li
+                    key={event.id}
+                    onMouseEnter={() => setHoveredId(event.id)}
+                    onMouseLeave={() => setHoveredId(null)}
+                    onFocus={() => setHoveredId(event.id)}
+                    onBlur={() => setHoveredId(null)}
+                  >
+                    <Link to={`/events/${encodeURIComponent(event.id)}`} className="event-board-row">
+                      <Card>
+                        <InfoRow
+                          leading={event.startsAt ? <DateTile date={event.startsAt} /> : null}
+                          title={event.title}
+                          subtitle={[formatStart(event.startsAt), event.locationName].filter(Boolean).join(' · ')}
+                        />
+                      </Card>
+                    </Link>
                   </li>
                 ))}
               </ul>

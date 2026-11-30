@@ -1,10 +1,37 @@
 # Link Up
 
-A casual, community-driven event board for informal activities like pickup basketball or a pottery night. Built with React (Vite), Firebase, and the Google Maps API.
+A casual, community-driven event board for informal activities like pickup basketball or a pottery night. Post what you're doing, see who's in on a live map, and show up. Posts expire when the event ends, so the board stays about what's happening now.
 
-**Team:** Zhen Lin, Kamilah Idris, Ajia Grant, Philmon Abraha. See [PROPOSAL.md](PROPOSAL.md).
+Built with React (Vite), Firebase (Authentication + Firestore) and the Google Maps JavaScript API.
 
-**Figma:** https://www.figma.com/design/K6yUFWseQbNmYdYOMBtpdO/link-up?node-id=2-48&t=nfcxX2OstLiHkUgY-1 
+**Team:** Zhen Lin, Kamilah Idris, Ajia Grant, Philmon Abraha · [Proposal](PROPOSAL.md) · [Figma](https://www.figma.com/design/K6yUFWseQbNmYdYOMBtpdO/link-up?node-id=2-48&t=nfcxX2OstLiHkUgY-1)
+
+## Contents
+
+- [Features](#features)
+- [Running locally](#running-locally)
+- [Google Maps](#google-maps)
+- [Project structure](#project-structure)
+- [Design system](#design-system)
+- [Using auth in your components](#using-auth-in-your-components)
+- [Data model](#data-model)
+- [Security rules](#security-rules)
+- [Team workflow](#team-workflow)
+- [Known limitations](#known-limitations)
+
+## Features
+
+| Page | Route | What it does |
+| --- | --- | --- |
+| Landing | `/` | The first page: what Link Up is, how it works, and links to the board |
+| Event board | `/board` | Map of upcoming events (hover a pin for a preview, click for details) and the list beside it |
+| Event details | `/events/:id` | Time, place, host, Going / Interested RSVPs with live counts. Who's going is shown to signed-in members only |
+| Post event | `/events/new` | Form with a map location picker; capacity and expiry are enforced by the rules |
+| My events | `/my-events` | Events you're attending (upcoming split into Going and Interested) and hosting, upcoming and past |
+| Profile | `/profile/:uid` | Events attended and hosted, with tier badges (New, Regular, Local Fixture) |
+| Design system | `/design` | Every shared component, for reference |
+
+Sign-in is **Firebase Authentication with Google** as the provider: Firebase runs Google's OAuth flow and gives the app a verified user ID that the Firestore rules check.
 
 ## Running locally
 
@@ -13,47 +40,84 @@ A casual, community-driven event board for informal activities like pickup baske
    ```bash
    npm install
    ```
-3. Copy `.env.example` to `.env` and fill in the values (ask Person 1 for them, or get them from the Firebase console under **Project settings → Your apps**).
-   **Never commit `.env`.** It's already in `.gitignore`.
+3. Copy `.env.example` to `.env` and fill in the values (ask Zhen, or copy them from the Firebase console under **Project settings → Your apps**). **Never commit `.env`.** It's already in `.gitignore`.
 4. Start the dev server:
    ```bash
    npm run dev
    ```
-   Then open http://localhost:5173.
+   Then open the `Local:` address it prints (usually http://localhost:5173).
 
 | Variable | Where it comes from |
 | --- | --- |
 | `VITE_FIREBASE_*` | Firebase console → Project settings → Your apps → Config |
-| `VITE_GOOGLE_MAPS_API_KEY` | Google Cloud Console → APIs & Services → Credentials |
+| `VITE_GOOGLE_MAPS_API_KEY` | See [Google Maps](#google-maps) |
+| `VITE_GOOGLE_MAPS_MAP_ID` | Optional locally; needed for a deployed build |
 
-## Testing event pins
+Restart Vite after editing `.env`.
 
-For local testing, get a [Google Maps Demo Key](https://developers.google.com/maps/documentation/javascript/demo-key) with a personal Google account. Paste it into `VITE_GOOGLE_MAPS_API_KEY` in `.env`. The demo key has a daily quota, and the app uses Google's demo map ID by default.
+## Google Maps
 
-For a deployed build, use a browser key from a billing-enabled Google Cloud project with **Maps JavaScript API** and **Places API (New)** enabled. Enable **Geocoding API** if you want to look up the street address automatically when a pin is dropped. Allow the deployed website origin in the key's website restrictions and set `VITE_GOOGLE_MAPS_MAP_ID` to your JavaScript map ID.
+`src/lib/googleMaps.js` is the app's **only** Maps loader. Both the board map and the Post event location picker go through it, so the Maps script is added once.
 
-Restart Vite after editing `.env`. Open the home page with a Firestore event that has numeric `lat` and `lng` fields and a future `expiresAt` timestamp. Select its pin to open the event details.
+```js
+import { importMapsLibrary, loadGoogleMaps, mapId } from '../lib/googleMaps'
+const { Map } = await importMapsLibrary('maps')
+```
+
+- **Local testing:** get a [Google Maps Demo Key](https://developers.google.com/maps/documentation/javascript/demo-key) with a personal Google account and paste it into `VITE_GOOGLE_MAPS_API_KEY`. It has a daily quota, and the app uses Google's demo map ID by default.
+- **Deployed build:** use a browser key from a billing-enabled Google Cloud project with **Maps JavaScript API** and **Places API (New)** enabled. Enable **Geocoding API** for automatic address lookup when a host drops a pin. Allow the deployed website origin in the key's website restrictions and set `VITE_GOOGLE_MAPS_MAP_ID` to a JavaScript map ID.
+- **Seeing pins:** the board shows events that have numeric `lat` and `lng` and a future `expiresAt`. Post one from `/events/new`.
 
 ## Project structure
 
 ```
 src/
+  App.jsx                # routes
   firebase.js            # the one place Firebase is initialized; import { auth, db } from here
   context/
     AuthProvider.jsx     # wraps the app, tracks the signed-in user
     authContext.js       # useAuth() hook
   components/
+    ui/                  # design system components (see below)
+    EventMap.jsx         # board map: pins, hover preview, detail card
+    LocationPicker.jsx   # map + search for choosing an event's place
+    LocationCard.jsx     # map + place name on the event page
     Navbar.jsx
+    PageTransition.jsx   # eases each page in on navigation
     ProtectedRoute.jsx   # wrap pages that need sign-in
-    UserBadge.jsx        # name + attendance tier, e.g. on RSVP lists
+    TierBadge.jsx, UserBadge.jsx   # attendance tiers
   lib/
-    users.js             # user profile reads/writes
-    badges.js            # attended/hosted counts and tiers (cached)
+    googleMaps.js        # the only Google Maps loader
+    events.js            # event fields, validation, readEvent()
+    rsvps.js             # Going / Interested writes (keeps goingCount in step)
+    myEvents.js          # data for the My events page
+    users.js, badges.js  # profiles and attendance counts
   pages/
-    Login.jsx
-    Profile.jsx          # /profile/:uid
-    Placeholder.jsx      # temporary; replace with your real pages in App.jsx
-firestore.rules          # security rules (deploy with the Firebase CLI)
+    Landing.jsx, EventBoard.jsx, EventDetails.jsx, CreateEvent.jsx,
+    MyEventsPage.jsx, Profile.jsx, Login.jsx, DesignSystem.jsx
+  styles/
+    tokens.css           # colors, type, spacing, motion
+    ui.css               # component styles and shared interactions
+  index.css              # page layouts, prefixed per page (.ed-*, .me-*, .landing-*)
+firestore.rules          # security rules
+```
+
+## Design system
+
+Shared styles and components come from the Figma event details frame. Use them on new pages, and avoid hardcoding colors or sizes.
+
+- **Tokens:** `src/styles/tokens.css` holds the colors, type sizes, radii, spacing and motion (`var(--color-outline)`, `var(--space-3)`, `var(--motion-fast)`, ...). Spacing follows an 8px scale: 8, 16, 24, 32, 48, 64.
+- **Components:** `src/components/ui` has `Button`/`ButtonGroup`, `Card`, `Title`/`Label`/`Body`, `Section`, `Stack`, `Field`, `Input`/`Textarea`, `ChoiceChips`, `Avatar`, `Person`, `PeopleList`, `Tile`/`DateTile`, `InfoRow`, `MediaFrame` and `BackLink`. Their styles are in `src/styles/ui.css`, along with the layout classes `ui-page-wide` and `ui-split`.
+- **Interactions:** every `Button` lifts on hover, presses down on click, shows a focus ring for keyboard users and pops when `aria-pressed` turns on. Pass `loading` for a spinner while something saves. Link cards lift on hover, and pages ease in. All movement turns off when the system's "reduce motion" setting is on.
+- **Reference page:** run the app and open `/design`.
+
+```jsx
+import { Button, Card, Label } from '../components/ui'
+
+<Card as="section">
+  <Label>RSVP</Label>
+  <Button variant="primary" loading={saving} onClick={join}>Going</Button>
+</Card>
 ```
 
 ## Using auth in your components
@@ -71,44 +135,18 @@ To require sign-in for a page, wrap it in `App.jsx`:
 <Route path="/events/new" element={<ProtectedRoute><CreateEvent /></ProtectedRoute>} />
 ```
 
-To show someone's name with their badge (e.g. on an RSVP list):
-
-```jsx
-import UserBadge from '../components/UserBadge'
-<UserBadge uid={rsvp.userId} />
-```
-
-After you create an event or an attendance record, call `clearUserStats(uid)` from `lib/badges.js` so badges refresh.
-
-## Design system
-
-Shared styles and components come from the Figma event details frame. Use them on new pages, and avoid hardcoding colors or sizes.
-
-- **Tokens:** `src/styles/tokens.css` holds the colors, type sizes, radii and spacing (`var(--color-outline)`, `var(--space-3)`, ...). Spacing follows an 8px scale: 8, 16, 24, 32, 48, 64.
-- **Components:** `src/components/ui` has `Button`/`ButtonGroup`, `Card`, `Title`/`Label`/`Body`, `Section`, `Stack`, `Field`, `Input`/`Textarea`, `ChoiceChips`, `Avatar`, `Person`, `PeopleList`, `Tile`/`DateTile`, `InfoRow`, `MediaFrame` and `BackLink`. Their styles are in `src/styles/ui.css`, along with the page layout classes `ui-page-wide` and `ui-split` (left media column + 540px main column).
-- **Reference page:** run the app and open `/design` to see every component.
-
-```jsx
-import { Button, Card, Label } from '../components/ui'
-
-<Card as="section">
-  <Label>RSVP</Label>
-  <Button variant="primary" onClick={join}>Going</Button>
-</Card>
-```
-
-Page-specific layout (widths, grid, one-off margins) stays in `src/index.css` under a page prefix (for example `.ed-*` for event details).
+To show someone's name with their badge: `<UserBadge uid={rsvp.userId} />`. After you create an event or an attendance record, call `clearUserStats(uid)` from `lib/badges.js` so badges refresh.
 
 ## Data model
 
-The security rules enforce these shapes, so writes that don't match will fail with `permission-denied`.
+All data lives in Firestore. The security rules enforce these shapes, so writes that don't match fail with `permission-denied`.
 
 **`users/{uid}`**: created automatically on first sign-in.
 ```js
 { displayName, photoURL, joinedAt }   // joinedAt can never change
 ```
 
-**`events/{eventId}`**: ID picked by the client before saving (see `newEventId` in `src/lib/events.js`), so retries never post twice. The security rules check every field's type and allowed values; unknown fields are rejected.
+**`events/{eventId}`**: ID picked by the client before saving (see `newEventId` in `src/lib/events.js`), so retries never post twice. Unknown fields are rejected.
 ```js
 { title, activityType,              // activityType: sports | experiences | nature | arts
   lat, lng, locationName,
@@ -119,10 +157,10 @@ The security rules enforce these shapes, so writes that don't match will fail wi
   createdAt }
 ```
 
-**`rsvps/{eventId}_{userId}`**: the doc ID **must** be `` `${eventId}_${userId}` `` (use `setDoc`, not `addDoc`). This makes RSVPs one per person per event.
+**`rsvps/{eventId}_{userId}`**: the doc ID **must** be `` `${eventId}_${userId}` `` (use `setDoc`, not `addDoc`), so each person RSVPs once per event.
 ```js
 { eventId, userId, status,          // status: 'going' | 'interested' (missing = going)
-  displayName, photoURL,             // copied in so signed-out visitors can see who's coming
+  displayName, photoURL,             // for the attendee lists (members only)
   checkedIn: false, createdAt }
 ```
 
@@ -131,16 +169,16 @@ The security rules enforce these shapes, so writes that don't match will fail wi
 { eventId, userId, hostId, attended: true }
 ```
 
-### Who can do what
+## Security rules
+
+`firestore.rules` is the source of truth. After changing it, publish it in the Firebase console (Firestore → Rules) or with the CLI, and test first in the **Rules Playground**.
 
 | Collection | Read | Write |
 | --- | --- | --- |
 | users | signed-in users | only your own doc |
-| events | anyone | host only (create/edit/delete) |
-| rsvps | anyone | only your own RSVP |
+| events | anyone (the board is public) | host only; every field validated |
+| rsvps | **signed-in users** (names and photos stay private) | only your own RSVP, moving `goingCount` in the same write |
 | attendance | signed-in users | event host only; can't confirm yourself |
-
-## Deploying security rules
 
 ```bash
 npm install -g firebase-tools
@@ -149,9 +187,14 @@ firebase use --add            # pick our project
 firebase deploy --only firestore:rules
 ```
 
-Test rule changes first in the Firebase console → Firestore → Rules → **Rules Playground**.
+## Team workflow
+
+- Work on a branch, then open a pull request into `main`.
+- `npm run lint` and `npm run build` should pass before merging.
+- Keep secrets in `.env` only.
 
 ## Known limitations
 
+- **Confirm attendance** on My events links to `/events/:id/attendance`, which isn't built yet.
 - A host could mark friends as attended when they didn't come. For a casual board we accept this; possible guards are to only count events with 2+ RSVPs, or to cap how many of one host's events count toward a single user's badge.
 - Photo uploads are skipped because Firebase Storage requires the paid Blaze plan.

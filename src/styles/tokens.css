@@ -36,6 +36,14 @@
   --space-6: 64px;  /* between page columns */
   --space-list: 14px; /* rows in a people list */
 
+  /* Interaction */
+  --color-hover: #f1f0ed;         /* secondary button / row hover fill */
+  --color-ink-hover: #2b2b2b;     /* primary button hover fill */
+  --shadow-raised: 0 4px 12px rgba(0, 0, 0, 0.12);
+  --motion-fast: 150ms;
+  --motion-medium: 250ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
   /* Layout */
   --page-wide: 1071px;   /* two-column pages (event details, create event) */
   --column-main: 540px;  /* right-hand column */

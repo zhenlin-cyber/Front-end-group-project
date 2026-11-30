@@ -137,7 +137,7 @@ export default function CreateEvent() {
 
   return (
     <div className="ui-page-wide">
-      <BackLink to="/" disabled={saving}>Back to event map</BackLink>
+      <BackLink to="/board" disabled={saving}>Back to event map</BackLink>
 
       <form onSubmit={submit} noValidate>
         {/* Disabling the fieldset disables every input and button inside it. */}
@@ -221,10 +221,10 @@ export default function CreateEvent() {
 
             <div>
               <ButtonGroup fill className="ce-actions">
-                <Button type="submit" variant="primary" disabled={saving}>
+                <Button type="submit" variant="primary" loading={saving}>
                   {saving ? 'Posting…' : 'Post event'}
                 </Button>
-                <Button onClick={() => navigate('/')}>Cancel</Button>
+                <Button onClick={() => navigate('/board')}>Cancel</Button>
               </ButtonGroup>
               {submitError && <p className="error" role="alert">{submitError}</p>}
             </div>
