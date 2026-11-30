@@ -5,7 +5,6 @@ import { db } from '../firebase'
 import { useAuth } from '../context/authContext'
 import { getUserProfile } from '../lib/users'
 import { hasEnded, readEvent } from '../lib/events'
-import { confirmAttendance, unconfirmAttendance, watchAttendance } from '../lib/attendance'
 import { EventEndedError, EventFullError, GOING, INTERESTED, removeRsvp, rsvpStatus, setRsvp } from '../lib/rsvps'
 import {
   BackLink,
@@ -56,9 +55,6 @@ export default function EventDetails() {
   const [host, setHost] = useState(null)
   const [saving, setSaving] = useState(null) // the status being saved, for the button's spinner
   const [rsvpError, setRsvpError] = useState('')
-  const [attendedResult, setAttended] = useState({ eventId: null, ids: null })
-  const [savingAttendance, setSavingAttendance] = useState(() => new Set()) // user IDs being saved
-  const [attendanceError, setAttendanceError] = useState('')
 
   useEffect(() => {
     const unsubEvent = onSnapshot(
@@ -95,25 +91,6 @@ export default function EventDetails() {
   const ended = status === 'ready' && hasEnded(event)
   const isHost = Boolean(uid) && uid === hostId
 
-  // After the event, the host ticks off who actually came (see lib/attendance.js).
-  const canConfirm = isHost && ended
-  useEffect(() => {
-    if (!canConfirm) return
-    return watchAttendance(
-      eventId,
-      (ids) => setAttended({ eventId, ids }),
-      (err) => console.error('Attendance listener failed:', err),
-    )
-  }, [eventId, canConfirm])
-
-  // My Events links here with #attendance; scroll there once the list renders.
-  const attendanceReady = canConfirm && attendedResult.eventId === eventId
-  useEffect(() => {
-    if (attendanceReady && window.location.hash === '#attendance') {
-      document.getElementById('attendance')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }
-  }, [attendanceReady])
-
   // users/{uid} is only readable when signed in, so signed-out visitors see "Host".
   useEffect(() => {
     if (!hostId || !user) return
@@ -143,41 +120,6 @@ export default function EventDetails() {
   const goingCount = event.goingCount ?? going.length
   const isFull = capacity != null && goingCount >= capacity && myStatus !== GOING
   const hostProfile = host?.uid === hostId ? host : null
-  // Past events are locked: no new RSVPs or changes (the rules enforce this too).
-  const attended = canConfirm && attendedResult.eventId === eventId ? attendedResult.ids : null
-  // The rules don't let hosts confirm themselves.
-  const guests = rsvps.filter((r) => typeof r.userId === 'string' && r.userId !== hostId)
-  const confirmedCount = attended ? guests.filter((r) => attended.has(r.userId)).length : 0
-
-  const toggleAttended = async (person) => {
-    setAttendanceError('')
-    setSavingAttendance((s) => new Set(s).add(person.uid))
-    try {
-      if (attended.has(person.uid)) await unconfirmAttendance(eventId, person.uid)
-      else await confirmAttendance(eventId, user.uid, person.uid)
-    } catch (err) {
-      console.error(err)
-      setAttendanceError(`Couldn't update ${person.name}. Try again.`)
-    } finally {
-      setSavingAttendance((s) => {
-        const next = new Set(s)
-        next.delete(person.uid)
-        return next
-      })
-    }
-  }
-
-  const attendCheckbox = (person) =>
-    person.uid && person.uid !== hostId ? (
-      <input
-        type="checkbox"
-        className="ed-check"
-        checked={attended.has(person.uid)}
-        disabled={savingAttendance.has(person.uid)}
-        onChange={() => toggleAttended(person)}
-        aria-label={`${person.name} attended`}
-      />
-    ) : null
 
   const choose = async (next) => {
     setSaving(next)
@@ -306,30 +248,12 @@ export default function EventDetails() {
           </Section>
 
           {user ? (
-            <div id="attendance" className={canConfirm ? 'ed-attendance' : undefined}>
-              {canConfirm && (
-                <>
-                  <Label>
-                    Confirm attendance{attended ? ` · ${confirmedCount} of ${guests.length} confirmed` : ''}
-                  </Label>
-                  <Body className="muted">
-                    Check everyone who showed up. It counts toward their badge. No-shows are never recorded.
-                  </Body>
-                </>
-              )}
-              <div className="ed-people-columns">
-                <PeopleList
-                  title={capacity != null ? `Going (${going.length}/${capacity})` : `Going (${going.length})`}
-                  people={going.map(toPerson)}
-                  renderLeading={attended ? attendCheckbox : undefined}
-                />
-                <PeopleList
-                  title={`Interested (${interested.length})`}
-                  people={interested.map(toPerson)}
-                  renderLeading={attended ? attendCheckbox : undefined}
-                />
-              </div>
-              {attendanceError && <p className="error">{attendanceError}</p>}
+            <div className="ed-people-columns">
+              <PeopleList
+                title={capacity != null ? `Going (${going.length}/${capacity})` : `Going (${going.length})`}
+                people={going.map(toPerson)}
+              />
+              <PeopleList title={`Interested (${interested.length})`} people={interested.map(toPerson)} />
             </div>
           ) : (
             <Section title={capacity != null ? `Going (${goingCount}/${capacity})` : `Going (${goingCount})`}>

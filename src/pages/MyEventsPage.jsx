@@ -2,10 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/authContext'
 import { loadMyEvents, splitByEnd } from '../lib/myEvents'
-import { Body, Button, Card, DateTile, InfoRow, Label, Section, Stack, Tile, Title } from '../components/ui'
-
-// Hosts confirm attendance with checkboxes on the event page once it's over.
-const confirmAttendancePath = (eventId) => `/events/${eventId}#attendance`
+import { Body, Card, DateTile, InfoRow, Label, Section, Stack, Tile, Title } from '../components/ui'
 
 // "Fri, Dec 4 · 3-5 PM"
 function formatWhen(start, end) {
@@ -25,7 +22,7 @@ function StatusBadge({ status }) {
   )
 }
 
-function EventRow({ event, note, badge, action }) {
+function EventRow({ event, note, badge }) {
   return (
     <Card as="li" className={`me-row ${badge === 'interested' ? 'me-row--interested' : ''}`.trim()}>
       <Link to={`/events/${event.id}`} className="me-row__link">
@@ -36,7 +33,6 @@ function EventRow({ event, note, badge, action }) {
         />
       </Link>
       {badge && <StatusBadge status={badge} />}
-      {action}
     </Card>
   )
 }
@@ -86,24 +82,7 @@ export default function MyEventsPage() {
   const upcomingGoing = attending.upcoming.filter((e) => e.myStatus !== 'interested')
   const upcomingInterested = attending.upcoming.filter((e) => e.myStatus === 'interested')
   const attendingRow = (e) => <EventRow key={e.id} event={e} badge={e.myStatus === 'interested' ? 'interested' : 'going'} />
-  const hostingRow = (e, isPast) => (
-    <EventRow
-      key={e.id}
-      event={e}
-      action={
-        isPast &&
-        (e.attendedCount > 0 ? (
-          <span className="me-row__action me-attended">
-            {e.attendedCount} attended this event
-          </span>
-        ) : (
-          <Button to={confirmAttendancePath(e.id)} className="me-row__action">
-            Confirm attendance
-          </Button>
-        ))
-      }
-    />
-  )
+  const hostingRow = (e) => <EventRow key={e.id} event={e} />
 
   return (
     <div className="me-page">
@@ -151,13 +130,13 @@ export default function MyEventsPage() {
             title="Upcoming"
             events={hosting.upcoming}
             empty="You're not hosting any upcoming events."
-            renderRow={(e) => hostingRow(e, false)}
+            renderRow={hostingRow}
           />
           <EventList
             title="Past"
             events={hosting.past}
             empty="Events you hosted will show up here once they end."
-            renderRow={(e) => hostingRow(e, true)}
+            renderRow={hostingRow}
           />
         </Stack>
       </Stack>

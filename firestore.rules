@@ -165,27 +165,5 @@ service cloud.firestore {
             || (eventOpen(resource.data.eventId)
                 && goingCountMoves(resource.data.eventId, 0 - (isGoing(resource.data) ? 1 : 0))));
     }
-
-    // ---------- attendance/{eventId_userId} ----------
-    // Created only by the event's host, once the event has ended.
-    // No record = no-show, so nothing negative is ever stored.
-    match /attendance/{attendanceId} {
-      allow read: if signedIn();
-      allow create: if signedIn()
-        && attendanceId == request.resource.data.eventId + '_' + request.resource.data.userId
-        && request.resource.data.keys().hasOnly(['eventId', 'userId', 'hostId', 'attended'])
-        && request.resource.data.hostId == request.auth.uid
-        && get(eventPath(request.resource.data.eventId)).data.hostId == request.auth.uid
-        && get(eventPath(request.resource.data.eventId)).data.endsAt <= request.time
-        && request.resource.data.attended == true
-        // hosts can't confirm themselves...
-        && request.resource.data.userId != request.auth.uid
-        // ...and can only confirm people who actually RSVP'd
-        && exists(/databases/$(database)/documents/rsvps/$(request.resource.data.eventId + '_' + request.resource.data.userId));
-      allow update: if false;
-      // The host can undo a mistaken confirmation.
-      allow delete: if signedIn()
-        && resource.data.hostId == request.auth.uid;
-    }
   }
 }
