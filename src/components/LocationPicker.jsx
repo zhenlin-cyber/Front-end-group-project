@@ -24,7 +24,8 @@ function distanceInMiles(from, to) {
 // Calls onChange({ lat, lng, address, placeName }) whenever the pin moves.
 // placeName comes from the Places result, or is empty for a dropped pin.
 // While `disabled`, the map ignores clicks and the pin can't be dragged.
-export default function LocationPicker({ value, onChange, error, disabled = false }) {
+// `children` (e.g. a place-name field) render between the place info and the search.
+export default function LocationPicker({ value, onChange, error, disabled = false, className = '', children }) {
   const canvasRef = useRef(null)
   const mapRef = useRef(null)
   const markerRef = useRef(null)
@@ -205,16 +206,20 @@ export default function LocationPicker({ value, onChange, error, disabled = fals
 
   return (
     <LocationCard
+      className={className}
       map={map}
+      icon={<span aria-hidden="true">📍</span>}
+      tileSize={30}
       title={value.locationName || (value.lat != null ? 'Pinned location' : 'No location yet')}
       subtitle={value.address || 'Search below or click the map to drop a pin.'}
     >
+      {children}
       <Field label="Find a place" htmlFor="location-search" error={searchError || error}>
         <div className="location-search">
           <Input
             id="location-search"
             type="search"
-            placeholder="e.g. Berkeley Bowl or 2020 Oregon St"
+            placeholder="Search for a place or address"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value)

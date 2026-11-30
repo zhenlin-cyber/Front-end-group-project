@@ -140,13 +140,89 @@ a { color: inherit; text-decoration: none; }
 .location-card__error { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center; padding: var(--space-3); }
 
 /* The form's fieldset is the two-column grid; drop the default fieldset box. */
-.ce-form { border: 0; padding: 0; margin-inline: 0; margin-bottom: 0; min-width: 0; }
-.ce-actions { margin-top: var(--space-1); }
-.ce-actions .ui-button:first-child { min-width: min(320px, 100%); }
+.ce-form {
+  border: 0; padding: 0; margin-inline: 0; margin-bottom: 0; min-width: 0; gap: var(--space-4);
+  margin-top: var(--space-4);
+  /* Card and form side by side, centered as a pair (as in the Figma frame). */
+  grid-template-columns: minmax(0, 340px) minmax(0, 460px); justify-content: center;
+}
+
+/* Picking an activity type recolors the page (Figma "create event (… selected)"):
+   the background fades from off-white into the type's wash, and the location
+   card and Post button take its tint. The colors are registered so they fade
+   instead of snapping when the type changes. */
+@property --ce-tint { syntax: '<color>'; inherits: true; initial-value: #efefed; }
+@property --ce-wash { syntax: '<color>'; inherits: true; initial-value: #faf9f7; }
+@property --ce-post { syntax: '<color>'; inherits: true; initial-value: rgba(0, 0, 0, 0.1); }
+:root:has(.ce-page) {
+  --ce-tint: var(--color-tile); --ce-wash: var(--color-surface); --ce-post: rgba(0, 0, 0, 0.1);
+  transition: --ce-tint var(--motion-medium) var(--ease-out), --ce-wash var(--motion-medium) var(--ease-out),
+    --ce-post var(--motion-medium) var(--ease-out);
+}
+:root:has(.ce-page--sports) { --ce-tint: var(--color-sports-tint); --ce-wash: var(--color-sports-wash); --ce-post: var(--ce-tint); }
+:root:has(.ce-page--experiences) { --ce-tint: var(--color-experiences-tint); --ce-wash: var(--color-experiences-wash); --ce-post: var(--ce-tint); }
+:root:has(.ce-page--nature) { --ce-tint: var(--color-nature-tint); --ce-wash: var(--color-nature-wash); --ce-post: var(--ce-tint); }
+:root:has(.ce-page--arts) { --ce-tint: var(--color-arts-tint); --ce-wash: var(--color-arts-wash); --ce-post: var(--ce-tint); }
+body:has(.ce-page) {
+  min-height: 100dvh;
+  background: linear-gradient(180deg, var(--color-surface) 23%, var(--ce-wash) 99%) fixed;
+}
+
+/* Location card: tinted, with the place in an outlined box and the place-name
+   field above the search. */
+.ce-location { width: 340px; max-width: 100%; padding: 12px; background: var(--ce-tint); gap: var(--space-2); }
+.ce-location .location-card__map { width: 100%; aspect-ratio: 383 / 354; border-radius: 0; }
+.ce-location .location-card__place {
+  gap: 12px; padding: 8px;
+  border: var(--border-width) solid var(--color-outline); border-radius: var(--radius-card);
+}
+.ce-location .location-card__place .ui-tile {
+  background: var(--color-field); border-radius: var(--radius-control); font-size: 20px; line-height: 1;
+}
+
+/* Narrower than other wide pages, so the back link lines up with the card. */
+.ui-page-wide.ce-page { width: min(832px, calc(100vw - 2rem)); }
+/* Compact sizing for this page: tighter rows, slimmer controls, smaller title. */
+.ce-page .ui-title { font-size: 24px; }
+.ce-page .ui-stack { gap: 20px; }
+.ce-page .ui-field, .ce-page .ui-fieldset { gap: 6px; }
+.ce-page .ui-fieldset > legend { margin-bottom: 6px; }
+.ce-page .ui-input { padding: 6px 10px; font-size: 13px; }
+.ce-page .ui-textarea { min-height: 72px; }
+.ce-page .ui-label, .ce-page .ui-field__hint, .ce-page .ui-field__message { font-size: 13px; }
+.ce-page .ui-button { padding: 6px 12px; font-size: 13px; }
+.ce-location .location-card__place { font-size: 13px; }
+.ce-location .location-card__place .ui-info-row__text { gap: 4px; }
+.ce-location .location-card__place .ui-tile { font-size: 16px; }
+
+/* Date, start and end side by side. */
+.ce-when { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+
+/* Activity chips: outlined pills; the chosen one is filled black and bold. */
+.ce-chips .ui-button-group { gap: 6px; }
+.ce-chips .ui-button {
+  padding: 4px 10px; border-radius: 48px; border-color: var(--color-ink);
+  background: transparent; font-weight: var(--weight-regular);
+}
+.ce-chips .ui-button[aria-pressed="true"] {
+  background: var(--color-ink); color: var(--color-surface); font-weight: var(--weight-bold);
+}
+
+/* Post (tinted) and Cancel (outline), sharing the row equally. */
+.ce-actions { margin-top: 4px; gap: 12px; }
+.ce-actions .ui-button { flex: 1 1 0; }
+.ce-actions .ce-post { background: var(--ce-post); border-color: var(--color-ink); }
+.ce-actions .ce-post:hover:not(:disabled) { background: color-mix(in srgb, var(--ce-post), #000 8%); }
+.ce-actions .ce-cancel { background: transparent; border-color: var(--color-outline); }
 
 @media (max-width: 960px) {
   .location-card__map { width: 100%; }
-  .ed-btn-going, .ce-actions .ui-button:first-child { min-width: 0; }
+  .ce-location { width: 100%; }
+  .ce-form { grid-template-columns: minmax(0, 1fr); }
+  .ed-btn-going { min-width: 0; }
+}
+@media (max-width: 600px) {
+  .ce-when { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---------- /design reference page ---------- */

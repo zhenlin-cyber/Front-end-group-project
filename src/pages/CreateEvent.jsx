@@ -135,14 +135,18 @@ export default function CreateEvent() {
     'aria-describedby': errors[name] ? `${name}-message` : undefined,
   })
 
+  // The chosen activity tints the page (see .ce-page--<type> in index.css).
+  const theme = form.activityType || 'none'
+
   return (
-    <div className="ui-page-wide">
+    <div className={`ui-page-wide ce-page ce-page--${theme}`}>
       <BackLink to="/board" disabled={saving}>Back to event map</BackLink>
 
       <form onSubmit={submit} noValidate>
         {/* Disabling the fieldset disables every input and button inside it. */}
         <fieldset className="ui-split ce-form" disabled={saving}>
           <LocationPicker
+            className="ce-location"
             value={form}
             error={errors.location}
             disabled={saving}
@@ -164,17 +168,40 @@ export default function CreateEvent() {
                 }
               })
             }}
-          />
+          >
+            <Field
+              label="Place name"
+              htmlFor="locationName"
+              hint="Override the Google Maps name and make your own."
+              hintAbove
+              error={errors.locationName}
+            >
+              <Input {...fieldProps('locationName')} placeholder="Type a name" maxLength={80} />
+            </Field>
+          </LocationPicker>
 
           <Stack>
-            <Title>Post an event</Title>
+            <Title>Create an event</Title>
 
             <Field label="Event name" htmlFor="title" error={errors.title}>
-              <Input {...fieldProps('title')} placeholder="Pick up basketball at Precita Park" maxLength={80} />
+              <Input {...fieldProps('title')} placeholder="Type a name" maxLength={80} />
             </Field>
 
+            <div className="ce-when">
+              <Field label="Date" htmlFor="date" error={errors.date}>
+                <Input {...fieldProps('date')} type="date" min={todayString()} />
+              </Field>
+              <Field label="Start time" htmlFor="startTime" error={errors.startTime}>
+                <Input {...fieldProps('startTime')} type="time" />
+              </Field>
+              <Field label="End time" htmlFor="endTime" error={errors.endTime}>
+                <Input {...fieldProps('endTime')} type="time" />
+              </Field>
+            </div>
+
             <ChoiceChips
-              label="Activity"
+              label="Activity type"
+              className="ce-chips"
               options={ACTIVITY_TYPES}
               value={form.activityType}
               onChange={set('activityType')}
@@ -182,49 +209,25 @@ export default function CreateEvent() {
             />
 
             <Field
-              label="Place name"
-              htmlFor="locationName"
-              hint="Shown on the event, e.g. “Berkeley Bowl Marketplace”."
-              error={errors.locationName}
-            >
-              <Input {...fieldProps('locationName')} maxLength={80} />
-            </Field>
-
-            <div className="ui-field-row">
-              <Field label="Date" htmlFor="date" error={errors.date}>
-                <Input {...fieldProps('date')} type="date" min={todayString()} />
-              </Field>
-              <Field label="Starts" htmlFor="startTime" error={errors.startTime}>
-                <Input {...fieldProps('startTime')} type="time" />
-              </Field>
-              <Field label="Ends" htmlFor="endTime" error={errors.endTime}>
-                <Input {...fieldProps('endTime')} type="time" />
-              </Field>
-            </div>
-
-            <Field
               label="Spots (optional)"
               htmlFor="capacity"
-              hint="Leave blank for no limit."
+              hint="Leave blank for no limit on attendees."
+              hintAbove
               error={errors.capacity}
             >
               <Input {...fieldProps('capacity')} type="number" inputMode="numeric" min={2} step={1} />
             </Field>
 
             <Field label="Description (optional)" htmlFor="description">
-              <Textarea
-                {...fieldProps('description')}
-                maxLength={500}
-                placeholder="Who's it for, what to bring, how to find you…"
-              />
+              <Textarea {...fieldProps('description')} maxLength={500} placeholder="Add a description" />
             </Field>
 
             <div>
               <ButtonGroup fill className="ce-actions">
-                <Button type="submit" variant="primary" loading={saving}>
+                <Button type="submit" className="ce-post" loading={saving}>
                   {saving ? 'Posting…' : 'Post event'}
                 </Button>
-                <Button onClick={() => navigate('/board')}>Cancel</Button>
+                <Button className="ce-cancel" onClick={() => navigate('/board')}>Cancel</Button>
               </ButtonGroup>
               {submitError && <p className="error" role="alert">{submitError}</p>}
             </div>

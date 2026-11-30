@@ -144,6 +144,8 @@ a.ui-person:hover span { text-decoration: underline; }
 .ui-input[aria-invalid='true'] { border-color: var(--color-danger); }
 .ui-textarea { line-height: var(--leading-body); resize: vertical; min-height: 96px; }
 .ui-field__message { margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
+/* Hint shown between the label and the control (<Field hintAbove>). */
+.ui-field__hint { margin: 0; font-size: var(--text-sm); color: var(--color-ink); }
 .ui-field__message--error { color: var(--color-danger); }
 /* Side-by-side fields (e.g. start / end time) */
 .ui-field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--space-2); }
