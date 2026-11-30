@@ -5,6 +5,7 @@ import { db } from '../firebase'
 import { useAuth } from '../context/authContext'
 import { getUserProfile } from '../lib/users'
 import { hasEnded, readEvent } from '../lib/events'
+import { useNow } from '../lib/useNow'
 import { EventEndedError, EventFullError, GOING, INTERESTED, removeRsvp, rsvpStatus, setRsvp } from '../lib/rsvps'
 import {
   BackLink,
@@ -88,7 +89,9 @@ export default function EventDetails() {
   const status = eventResult.eventId === eventId ? eventResult.status : 'loading'
   const event = eventResult.event
   const hostId = status === 'ready' ? event.hostId : null
-  const ended = status === 'ready' && hasEnded(event)
+  // Re-renders when the event ends, so RSVP buttons close without a reload.
+  const now = useNow(status === 'ready' ? [event.endsAt || event.startsAt] : [])
+  const ended = status === 'ready' && hasEnded(event, now)
   const isHost = Boolean(uid) && uid === hostId
 
   // users/{uid} is only readable when signed in, so signed-out visitors see "Host".

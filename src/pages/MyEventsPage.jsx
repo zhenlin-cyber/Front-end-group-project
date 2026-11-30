@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/authContext'
 import { loadMyEvents, splitByEnd } from '../lib/myEvents'
+import { useNow } from '../lib/useNow'
 import { Body, Card, DateTile, InfoRow, Label, Section, Stack, Tile, Title } from '../components/ui'
 
 // "Fri, Dec 4 · 3-5 PM"
@@ -72,8 +73,10 @@ export default function MyEventsPage() {
 
   const status = result.uid === uid ? result.status : 'loading'
   const ready = status === 'ready'
-  const attending = useMemo(() => splitByEnd(ready ? result.attending : []), [ready, result])
-  const hosting = useMemo(() => splitByEnd(ready ? result.hosting : []), [ready, result])
+  // Re-renders when any listed event ends, so it moves from Upcoming to Past.
+  const now = useNow(ready ? [...result.attending, ...result.hosting].map((e) => e.endsAt || e.startsAt) : [])
+  const attending = useMemo(() => splitByEnd(ready ? result.attending : [], now), [ready, result, now])
+  const hosting = useMemo(() => splitByEnd(ready ? result.hosting : [], now), [ready, result, now])
 
   if (status === 'loading') return <p className="center muted">Loading your events…</p>
   if (status === 'error') return <p className="center error">Couldn't load your events. Try refreshing.</p>
