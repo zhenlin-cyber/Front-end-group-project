@@ -27,6 +27,7 @@
   --color-experiences-soft: rgba(153, 81, 247, 0.2);
   --color-nature-soft: rgba(32, 102, 17, 0.2);
   --color-arts-soft: rgba(206, 98, 65, 0.2);
+  --color-danger-strong: #9a2022;  /* Delete event button (Figma) */
   --color-hint: #606060;
   --color-tile: #efefed;          /* stat tiles in the profile menu */          /* placeholder text in the board search */
 

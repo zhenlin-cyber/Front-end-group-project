@@ -1,4 +1,4 @@
-import { collection, doc, runTransaction, serverTimestamp, Timestamp } from 'firebase/firestore'
+import { collection, deleteDoc, doc, runTransaction, serverTimestamp, Timestamp, updateDoc } from 'firebase/firestore'
 import { db } from '../firebase'
 
 // Activity types, matching the board's filter chips in Figma.
@@ -42,6 +42,24 @@ export function readEvent(snap) {
   }
 }
 
+// The fields the host fills in, as stored. Shared by create and edit so the
+// two can't drift apart.
+function editableFields(e) {
+  return {
+    title: e.title,
+    activityType: e.activityType,
+    description: e.description || null,
+    lat: e.lat,
+    lng: e.lng,
+    locationName: e.locationName,
+    address: e.address || null,
+    capacity: e.capacity ?? null,
+    startsAt: Timestamp.fromDate(e.startsAt),
+    endsAt: Timestamp.fromDate(e.endsAt),
+    expiresAt: Timestamp.fromDate(e.endsAt),
+  }
+}
+
 // A fresh event ID. Pick one per form, before the first submit, and pass it to
 // every createEvent attempt for that form.
 export function newEventId() {
@@ -63,23 +81,26 @@ export async function createEvent(host, eventId, e) {
       throw new Error('Event ID already in use.')
     }
     tx.set(ref, {
-      title: e.title,
-      activityType: e.activityType,
-      description: e.description || null,
-      lat: e.lat,
-      lng: e.lng,
-      locationName: e.locationName,
-      address: e.address || null,
-      capacity: e.capacity ?? null,
+      ...editableFields(e),
       goingCount: 0, // kept in step with RSVPs; see lib/rsvps.js
-      startsAt: Timestamp.fromDate(e.startsAt),
-      endsAt: Timestamp.fromDate(e.endsAt),
-      expiresAt: Timestamp.fromDate(e.endsAt),
       hostId: host.uid,
       createdAt: serverTimestamp(),
     })
   })
   return eventId
+}
+
+// Saves the host's edits to events/{eventId}. Only the editable fields are
+// written: the host, creation time and going count stay as they are (the
+// rules refuse changes to those anyway).
+export function updateEvent(eventId, e) {
+  return updateDoc(doc(db, 'events', eventId), editableFields(e))
+}
+
+// Deletes events/{eventId} (host only, per the rules). RSVPs to it are left in
+// place; pages skip RSVPs whose event is gone, and badges don't count them.
+export function deleteEvent(eventId) {
+  return deleteDoc(doc(db, 'events', eventId))
 }
 
 // An event has ended once its end time passes (or its start, if it has no end).

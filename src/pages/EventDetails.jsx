@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore'
 import { db } from '../firebase'
 import { useAuth } from '../context/authContext'
@@ -21,7 +21,10 @@ import {
   Stack,
   Title,
 } from '../components/ui'
+import DeleteEventButton from '../components/DeleteEventButton'
+import { clearUserStats } from '../lib/badges'
 import locationPin from '../assets/board/location-pin.svg'
+import editIcon from '../assets/board/edit.svg'
 
 // "3-5 PM", "11 AM-1 PM", "6:30-8 PM"
 function formatTimeRange(start, end) {
@@ -53,11 +56,13 @@ const toPerson = (r) => ({
 export default function EventDetails() {
   const { eventId } = useParams() // which event, from the URL
   const { user } = useAuth()
+  const navigate = useNavigate()
   const [eventResult, setEventResult] = useState({ eventId: null, status: 'loading' })
   const [rsvpResult, setRsvps] = useState({ eventId: null, list: [] })
   const [host, setHost] = useState(null)
   const [saving, setSaving] = useState(null) // the status being saved, for the button's spinner
   const [rsvpError, setRsvpError] = useState('')
+  const [deleting, setDeleting] = useState(false)
 
   // Live listener on this one event (title, time, capacity, going count).
   useEffect(() => {
@@ -164,6 +169,25 @@ export default function EventDetails() {
       <Stack>
         <Title>{event.title}</Title>
 
+        {/* Host view (Figma "event details (host view)"): Edit and Delete in
+            place of the RSVP card, until the event ends. */}
+        {isHost && !ended && (
+          <div className="ed-host-actions">
+            <Button to={`/events/${encodeURIComponent(eventId)}/edit`} className="ed-edit" disabled={deleting}>
+              <img src={editIcon} alt="" width="18" height="18" />
+              Edit event
+            </Button>
+            <DeleteEventButton
+              eventId={eventId}
+              onBusy={setDeleting}
+              onDeleted={() => {
+                clearUserStats(user.uid) // hosted count changed
+                navigate('/my-events', { replace: true })
+              }}
+            />
+          </div>
+        )}
+
         {startsAt && (
           <InfoRow
             leading={
@@ -183,15 +207,13 @@ export default function EventDetails() {
           subtitle={event.address}
         />
 
-        {/* Hosts can't RSVP to their own event, so they get a note instead of
-            buttons (and nothing once it's over). On past events RSVPs are
-            closed, so everyone else just sees what they'd said. */}
-        {!(ended && isHost) && (
+        {/* Hosts can't RSVP to their own event, so they get Edit and Delete
+            above instead. On past events RSVPs are closed, so everyone else
+            just sees what they'd said. */}
+        {!isHost && (
           <Card as="section" className="ed-rsvp">
             <Label>RSVP</Label>
-            {isHost ? (
-              <Body className="ed-ended">You're hosting this event.</Body>
-            ) : ended ? (
+            {ended ? (
               <Body className="ed-ended">
                 {myStatus === GOING
                   ? 'You marked yourself as going.'

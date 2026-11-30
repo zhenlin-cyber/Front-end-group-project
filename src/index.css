@@ -154,6 +154,25 @@ a { color: inherit; text-decoration: none; }
 }
 .ed-pin { flex: none; width: 22px; height: auto; margin-inline: 5px; } /* Figma pin, centered under the date tile */
 
+/* Host view: Edit (outlined) and Delete (red) side by side under the title. */
+.ed-host-actions { display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: flex-start; }
+.ed-host-actions > .ed-delete-confirm { flex-basis: 100%; } /* the question gets the full width */
+.ed-host-actions > * { flex: 1 1 0; min-width: 0; }
+.ed-edit { background: var(--color-surface); }
+.ed-delete { background: var(--color-danger-strong); border-color: var(--color-outline); color: #fff; }
+.ed-delete:hover:not(:disabled) { background: color-mix(in srgb, var(--color-danger-strong), #000 15%); }
+.ed-delete img, .ed-edit img { display: block; flex: none; }
+.ed-delete .ui-button__label, .ed-edit .ui-button__label { display: inline-flex; align-items: center; gap: 8px; }
+/* Delete asks first, right where the button was. */
+.ed-delete-confirm {
+  display: flex; flex-direction: column; gap: var(--space-1); padding: 10px;
+  border: var(--border-width) solid var(--color-danger-strong); border-radius: var(--radius-card);
+  background: var(--color-field); font-size: 13px;
+}
+.ed-delete-confirm p { margin: 0; }
+.ed-delete-confirm__actions { display: flex; gap: var(--space-1); }
+.ed-delete-confirm__actions > * { flex: 1 1 0; min-width: 0; }
+
 /* RSVP card: the event's tint; Going is filled white, Interested outlined, and
    your current choice is filled black (like the create page's chips). */
 .ed-rsvp { gap: 12px; padding: 12px; background: var(--page-tint); }
@@ -248,6 +267,10 @@ body:has(.tinted) {
 .ce-actions .ce-post { background: var(--ce-post); border-color: var(--color-ink); }
 .ce-actions .ce-post:hover:not(:disabled) { background: color-mix(in srgb, var(--ce-post), #000 8%); }
 .ce-actions .ce-cancel { background: transparent; border-color: var(--color-outline); }
+/* Edit event: Delete sits full width under Save and Cancel. */
+.ce-footer { display: flex; flex-direction: column; gap: 12px; }
+.ce-footer .ed-delete { width: 100%; }
+.ce-page .ed-delete-confirm .ui-button { padding: 6px 12px; font-size: 13px; }
 
 @media (max-width: 960px) {
   .location-card__map { width: 100%; }

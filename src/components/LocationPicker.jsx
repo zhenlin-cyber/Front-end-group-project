@@ -39,8 +39,11 @@ export default function LocationPicker({ value, onChange, error, disabled = fals
   const [matches, setMatches] = useState([])
   const [searchError, setSearchError] = useState('')
 
+  // The pin the map starts with (an existing event's, when editing).
+  const valueRef = useRef(value)
   useEffect(() => {
     onChangeRef.current = onChange
+    valueRef.current = value
   })
 
   // Every click, drag or search is a new selection. Geocoding is async, so a
@@ -104,6 +107,14 @@ export default function LocationPicker({ value, onChange, error, disabled = fals
           clickableIcons: false,
         })
         const marker = new Marker({ map, visible: false, draggable: true })
+        const start = valueRef.current
+        if (start.lat != null && start.lng != null) {
+          const position = { lat: start.lat, lng: start.lng }
+          marker.setPosition(position)
+          marker.setVisible(true)
+          map.setCenter(position)
+          map.setZoom(16)
+        }
         mapRef.current = map
         markerRef.current = marker
         geocoderRef.current = new Geocoder()
