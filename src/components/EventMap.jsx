@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ACTIVITY_TYPES } from '../lib/events'
 import { DEFAULT_CENTER, googleMapsKey, importMapsLibrary, mapId } from '../lib/googleMaps'
 import pinCircle from '../assets/board/pin-icon-circle.svg'
-import { activityPin, EMOJI } from './ActivityIcon'
+import { activityPin, ICONS } from './ActivityIcon'
 import { Button, DateTile } from './ui'
 
 const typeLabel = (value) => ACTIVITY_TYPES.find((t) => t.value === value)?.label
@@ -22,7 +22,7 @@ function spotsText({ goingCount, capacity }) {
 }
 
 // The pin itself: the Figma event marker for the event's activity type, with
-// that type's emoji where the design's circle sits. Plain DOM (Maps draws it), so it can react
+// that type's icon in the top of the pin. Plain DOM (Maps draws it), so it can react
 // to hover.
 function makePin(event) {
   const pin = document.createElement('div')
@@ -32,12 +32,12 @@ function makePin(event) {
   shape.src = activityPin(event.activityType)
   shape.alt = ''
   pin.append(shape)
-  const emoji = EMOJI[event.activityType]
-  if (emoji) {
-    const glyph = document.createElement('span')
-    glyph.className = 'icon map-marker__icon'
-    glyph.style.setProperty('--icon-size', '20px')
-    glyph.textContent = emoji
+  const icon = ICONS[event.activityType]
+  if (icon) {
+    const glyph = document.createElement('img')
+    glyph.className = 'map-marker__icon'
+    glyph.src = icon
+    glyph.alt = ''
     pin.append(glyph)
   } else {
     // No type: the design's empty circle.

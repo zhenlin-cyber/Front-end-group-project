@@ -158,7 +158,7 @@ export default function EventBoard() {
               aria-pressed={activity === t.value}
               onClick={() => setActivity((current) => (current === t.value ? null : t.value))}
             >
-              <Icon name={t.value} size={14} />
+              <Icon name={t.value} size={20} />
               {t.label}
             </button>
           ))}
@@ -187,7 +187,7 @@ export default function EventBoard() {
                 <Link to={`/events/${encodeURIComponent(event.id)}`} className="event-board-row">
                   <Card className="board-card">
                     <span className={`board-card__type activity--${event.activityType || 'none'}`}>
-                      <Icon name={event.activityType} size={18} />
+                      <Icon name={event.activityType} size={28} />
                     </span>
                     <div className="board-card__text">
                       <p className="board-card__title">{event.title}</p>

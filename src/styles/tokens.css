@@ -22,6 +22,11 @@
   --color-experiences-tint: #eed7ff;  --color-experiences-wash: #f2e1ff;
   --color-nature-tint: #d9f5be;       --color-nature-wash: #e9ffd4;
   --color-arts-tint: #fcd9cf;         --color-arts-wash: #ffe1d8;
+  /* Soft fills behind activity icons in board results (pin colors at 20%) */
+  --color-sports-soft: rgba(60, 85, 196, 0.2);
+  --color-experiences-soft: rgba(153, 81, 247, 0.2);
+  --color-nature-soft: rgba(32, 102, 17, 0.2);
+  --color-arts-soft: rgba(206, 98, 65, 0.2);
   --color-hint: #606060;
   --color-tile: #efefed;          /* stat tiles in the profile menu */          /* placeholder text in the board search */
 

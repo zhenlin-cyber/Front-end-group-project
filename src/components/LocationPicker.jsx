@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { DEFAULT_CENTER, hasMapsKey, importMapsLibrary } from '../lib/googleMaps'
 import { Button, Field, Input } from './ui'
 import LocationCard from './LocationCard'
+import locationPin from '../assets/board/location-pin.svg'
 
 const distanceFormat = new Intl.NumberFormat('en-US', {
   style: 'unit',
@@ -208,8 +209,7 @@ export default function LocationPicker({ value, onChange, error, disabled = fals
     <LocationCard
       className={className}
       map={map}
-      icon={<span aria-hidden="true">📍</span>}
-      tileSize={30}
+      leading={<img src={locationPin} alt="" width="32" height="42" className="location-card__pin" />}
       title={value.locationName || (value.lat != null ? 'Pinned location' : 'No location yet')}
       subtitle={value.address || 'Search below or click the map to drop a pin.'}
     >

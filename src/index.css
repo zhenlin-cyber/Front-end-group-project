@@ -30,11 +30,11 @@ a { color: inherit; text-decoration: none; }
   width: var(--icon-size, 16px); height: var(--icon-size, 16px);
   font-size: calc(var(--icon-size, 16px) * 0.9); line-height: 1;
 }
-.activity--sports { --activity: var(--color-sports); }
-.activity--experiences { --activity: var(--color-experiences); }
-.activity--nature { --activity: var(--color-nature); }
-.activity--arts { --activity: var(--color-arts); }
-.activity--none { --activity: var(--color-placeholder); }
+.activity--sports { --activity: var(--color-sports); --activity-soft: var(--color-sports-soft); }
+.activity--experiences { --activity: var(--color-experiences); --activity-soft: var(--color-experiences-soft); }
+.activity--nature { --activity: var(--color-nature); --activity-soft: var(--color-nature-soft); }
+.activity--arts { --activity: var(--color-arts); --activity-soft: var(--color-arts-soft); }
+.activity--none { --activity: var(--color-placeholder); --activity-soft: var(--color-placeholder); }
 
 /* ---------- Navbar ---------- */
 /* From the Figma board frame, scaled down: off-white bar, logo, outlined
@@ -176,9 +176,6 @@ body:has(.ce-page) {
   gap: 12px; padding: 8px;
   border: var(--border-width) solid var(--color-outline); border-radius: var(--radius-card);
 }
-.ce-location .location-card__place .ui-tile {
-  background: var(--color-field); border-radius: var(--radius-control); font-size: 20px; line-height: 1;
-}
 
 /* Narrower than other wide pages, so the back link lines up with the card. */
 .ui-page-wide.ce-page { width: min(832px, calc(100vw - 2rem)); }
@@ -193,7 +190,7 @@ body:has(.ce-page) {
 .ce-page .ui-button { padding: 6px 12px; font-size: 13px; }
 .ce-location .location-card__place { font-size: 13px; }
 .ce-location .location-card__place .ui-info-row__text { gap: 4px; }
-.ce-location .location-card__place .ui-tile { font-size: 16px; }
+.ce-location .location-card__pin { flex: none; width: 22px; height: auto; } /* Figma pin, 32×42 at the page's compact scale */
 
 /* Date, start and end side by side. */
 .ce-when { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -306,7 +303,7 @@ body:has(.board) .page-enter { height: 100%; }
 .board-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .board-chip {
   display: inline-flex; align-items: center; gap: 6px;
-  padding: 5px 12px; border: 2px solid var(--activity); border-radius: var(--radius-chip);
+  padding: 3px 12px 3px 8px; border: 2px solid var(--activity); border-radius: var(--radius-chip);
   background: var(--color-surface); color: var(--activity); box-shadow: var(--shadow-float);
   font: inherit; font-size: var(--text-sm); font-weight: var(--weight-semibold); line-height: normal; cursor: pointer;
   transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out),
@@ -333,9 +330,8 @@ body:has(.board) .page-enter { height: 100%; }
 .event-board-row { display: block; color: inherit; text-decoration: none; border-radius: var(--radius-card); }
 .board-card { flex-direction: row; align-items: center; gap: var(--space-2); padding: 12px; background: var(--color-field); }
 .board-card__type {
-  flex: none; width: 32px; height: 32px; display: grid; place-items: center;
-  border-radius: var(--radius-control);
-  background: color-mix(in srgb, var(--activity) 15%, var(--color-field));
+  flex: none; width: 36px; height: 36px; display: grid; place-items: center;
+  border-radius: 4px; background: var(--activity-soft);
 }
 .board-card__text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .board-card__text p { overflow-wrap: anywhere; }
@@ -361,18 +357,16 @@ body:has(.board) .page-enter { height: 100%; }
   .board .map-detail { left: var(--board-inset); }
 }
 
-/* Map pins: the Figma event marker (at 80%) in the event's activity color, growing on
+/* Map pins: the Figma event marker in the event's activity color, growing on
    hover, when picked, or when its result card is hovered. */
 .map-marker {
-  position: relative; width: 38px; height: 50px; color: var(--activity); cursor: pointer;
+  position: relative; width: 32px; height: 42px; cursor: pointer;
   transform-origin: 50% 100%; transition: transform var(--motion-fast) var(--ease-out);
 }
-.map-marker__pin { position: absolute; inset: 0; display: block; width: 38px; height: 50px; }
-.map-marker__circle { position: absolute; left: 7px; top: 6.5px; display: block; width: 24px; height: 24px; }
-.map-marker__icon { position: absolute; left: 9px; top: 8.5px; } /* centered on the circle's spot */
+.map-marker__pin { position: absolute; inset: 0; display: block; width: 32px; height: 42px; }
+.map-marker__circle, .map-marker__icon { position: absolute; left: 4px; top: 4px; display: block; width: 24px; height: 24px; }
 .map-marker:hover, .map-marker--highlight { transform: scale(1.15); }
 .map-marker--selected { transform: scale(1.3); }
-.activity--none.map-marker { color: var(--color-experiences); }
 .map-tooltip { display: flex; flex-direction: column; gap: 2px; font-family: var(--font-sans); font-size: 13px; color: var(--color-ink); padding: 2px 4px; }
 .map-tooltip strong { font-size: 14px; }
 
