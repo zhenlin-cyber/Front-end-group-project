@@ -86,7 +86,7 @@ service cloud.firestore {
                                  'startsAt', 'endsAt', 'expiresAt', 'hostId', 'createdAt'])
         && data.keys().hasOnly(['title', 'activityType', 'lat', 'lng', 'locationName',
                                 'startsAt', 'endsAt', 'expiresAt', 'hostId', 'createdAt',
-                                'description', 'address', 'capacity', 'goingCount'])
+                                'description', 'address', 'capacity', 'goingCount', 'version'])
         && requiredString(data, 'title', 80)
         && data.activityType in ['sports', 'experiences', 'nature', 'arts']
         && data.lat is number && data.lat >= -90 && data.lat <= 90
@@ -97,6 +97,7 @@ service cloud.firestore {
         && (data.get('capacity', null) == null
             || (data.capacity is int && data.capacity >= 2 && data.capacity <= 10000))
         && data.get('goingCount', 0) is int
+        && data.get('version', 0) is int
         && data.startsAt is timestamp
         && data.endsAt is timestamp
         && data.endsAt > data.startsAt
@@ -125,6 +126,7 @@ service cloud.firestore {
         && validEvent(request.resource.data)
         && request.resource.data.hostId == request.auth.uid
         && request.resource.data.get('goingCount', 0) == 0
+        && request.resource.data.get('version', 0) == 0
         && request.resource.data.createdAt == request.time;
       // Only the host can edit the event, can't hand it to someone else,
       // can't touch goingCount directly, can't set capacity below it, and
@@ -137,6 +139,9 @@ service cloud.firestore {
         && request.resource.data.hostId == resource.data.hostId
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.get('goingCount', 0) == resource.data.get('goingCount', 0)
+        // Every edit bumps version by one, so a save from a form loaded before
+        // another edit can be spotted (see updateEvent) instead of undoing it.
+        && request.resource.data.get('version', 0) == resource.data.get('version', 0) + 1
         // Spots can't drop below the people already going.
         && (request.resource.data.get('capacity', null) == null
             || request.resource.data.capacity >= request.resource.data.get('goingCount', 0))

@@ -78,7 +78,7 @@ export default function EditEvent() {
       minCapacity={Math.max(event.goingCount ?? 0, going.eventId === eventId ? going.count : 0)}
       busy={deleting}
       onSave={async (changes) => {
-        await updateEvent(eventId, changes)
+        await updateEvent(eventId, changes, event.version)
         navigate(detailsPath)
       }}
       onCancel={() => navigate(detailsPath)}

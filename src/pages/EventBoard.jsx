@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { collection, onSnapshot, query, where } from 'firebase/firestore'
 import EventMap from '../components/EventMap'
 import Icon from '../components/ActivityIcon'
-import EventCard, { rsvpSummary } from '../components/EventCard'
+import EventCard, { rsvpSummary, UNAVAILABLE } from '../components/EventCard'
 import { useAuth } from '../context/authContext'
 import { db } from '../firebase'
 import { ACTIVITY_TYPES, readEvent } from '../lib/events'
@@ -82,19 +82,28 @@ export default function EventBoard() {
     // eventId alone (no composite index needed) and the status is checked here.
     const chunks = []
     for (let i = 0; i < ids.length; i += 30) chunks.push(ids.slice(i, i + 30))
+    // Each chunk's events map to a count once it loads, or to UNAVAILABLE if
+    // its listener fails (Firestore doesn't retry a failed listener, so the
+    // last counts would go stale). Events in a chunk still loading are left
+    // out, so their cards skip the count rather than show a wrong 0.
     const perChunk = chunks.map(() => ({}))
+    const publish = () => setInterested({ uid, counts: Object.assign({}, ...perChunk) })
     const stops = chunks.map((chunk, i) => onSnapshot(
       query(collection(db, 'rsvps'), where('eventId', 'in', chunk)),
       (snap) => {
-        const counts = {}
+        const counts = Object.fromEntries(chunk.map((id) => [id, 0]))
         snap.docs.forEach((d) => {
           const data = d.data()
-          if (rsvpStatus(data) === INTERESTED) counts[data.eventId] = (counts[data.eventId] || 0) + 1
+          if (rsvpStatus(data) === INTERESTED && data.eventId in counts) counts[data.eventId] += 1
         })
         perChunk[i] = counts
-        setInterested({ uid, counts: Object.assign({}, ...perChunk) })
+        publish()
       },
-      (err) => console.error('Interested counts failed:', err),
+      (err) => {
+        console.error('Interested counts failed:', err)
+        perChunk[i] = Object.fromEntries(chunk.map((id) => [id, UNAVAILABLE]))
+        publish()
+      },
     ))
     return () => stops.forEach((stop) => stop())
   }, [uid, liveIds])
@@ -181,7 +190,7 @@ export default function EventBoard() {
                 <EventCard
                   event={event}
                   person
-                  detail={rsvpSummary(event, interestedCounts ? interestedCounts[event.id] || 0 : null)}
+                  detail={rsvpSummary(event, interestedCounts?.[event.id] ?? null)}
                 />
               </li>
             ))}

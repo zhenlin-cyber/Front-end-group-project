@@ -152,6 +152,7 @@ All data lives in Firestore. The security rules enforce these shapes, so writes 
   lat, lng, locationName,
   address, description, capacity,    // optional (null when not set)
   goingCount,                        // RSVPs with status 'going'; starts at 0
+  version,                           // +1 on every host edit (stale-save check); starts at 0
   startsAt, endsAt, expiresAt,       // Firestore Timestamps; expiresAt = endsAt
   hostId,                            // must equal the creator's uid
   createdAt }

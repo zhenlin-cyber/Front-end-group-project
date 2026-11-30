@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ACTIVITY_TYPES, CapacityBelowGoingError } from '../lib/events'
+import { ACTIVITY_TYPES, CapacityBelowGoingError, StaleEventError } from '../lib/events'
 import { BackLink, Button, ButtonGroup, ChoiceChips, Field, Input, Stack, Textarea, Title } from './ui'
 import LocationPicker from './LocationPicker'
 
@@ -45,6 +45,9 @@ export function formFromEvent(event) {
   }
 }
 
+// The most spots an event can have (firestore.rules validEvent allows up to 10,000).
+const MAX_CAPACITY = 10000
+
 const capacityError = (going) =>
   `${going} people are already going, so keep at least ${going} spots.`
 
@@ -79,6 +82,8 @@ function validate(form, minCapacity) {
     capacity = Number(form.capacity)
     if (!Number.isInteger(capacity) || capacity < 2) {
       errors.capacity = 'Use a whole number, 2 or more.'
+    } else if (capacity > MAX_CAPACITY) {
+      errors.capacity = `Events can have at most ${MAX_CAPACITY.toLocaleString()} spots. Leave it blank for no limit.`
     } else if (capacity < minCapacity) {
       errors.capacity = capacityError(minCapacity)
     }
@@ -173,6 +178,11 @@ export default function EventForm({
         // People RSVPed since the form's count; point at the Spots field.
         setSavedGoing(err.goingCount)
         setErrors((errs) => ({ ...errs, capacity: capacityError(err.goingCount) }))
+      } else if (err instanceof StaleEventError) {
+        setSubmitError(
+          'This event was changed somewhere else (maybe another tab) since you opened it. ' +
+          'Reload the page to see the latest version, then make your changes again.',
+        )
       } else {
         console.error(err)
         setSubmitError(saveError)
@@ -271,7 +281,7 @@ export default function EventForm({
               hintAbove
               error={errors.capacity}
             >
-              <Input {...fieldProps('capacity')} type="number" inputMode="numeric" min={Math.max(2, minCapacity)} step={1} />
+              <Input {...fieldProps('capacity')} type="number" inputMode="numeric" min={Math.max(2, minCapacity)} max={MAX_CAPACITY} step={1} />
             </Field>
 
             <Field label="Description (optional)" htmlFor="description">

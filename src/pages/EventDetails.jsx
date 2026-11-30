@@ -26,7 +26,8 @@ import { clearUserStats } from '../lib/badges'
 import locationPin from '../assets/board/location-pin.svg'
 import editIcon from '../assets/board/edit.svg'
 
-// "3-5 PM", "11 AM-1 PM", "6:30-8 PM"
+// "3-5 PM", "11 AM-1 PM", "6:30-8 PM". Shown under the start date, so an
+// event ending on a later day says so: "10 PM-1 AM, ends Sun, Dec 6".
 function formatTimeRange(start, end) {
   const part = (d) => {
     const h = d.getHours() % 12 || 12
@@ -35,6 +36,10 @@ function formatTimeRange(start, end) {
   }
   const meridiem = (d) => (d.getHours() < 12 ? 'AM' : 'PM')
   if (!end) return `${part(start)} ${meridiem(start)}`
+  if (end.toDateString() !== start.toDateString()) {
+    const endDay = end.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
+    return `${part(start)} ${meridiem(start)}-${part(end)} ${meridiem(end)}, ends ${endDay}`
+  }
   if (meridiem(start) === meridiem(end)) return `${part(start)}-${part(end)} ${meridiem(end)}`
   return `${part(start)} ${meridiem(start)}-${part(end)} ${meridiem(end)}`
 }

@@ -214,8 +214,12 @@ export default function EventMap({ events, highlightId, padding = 64 }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [selectedId])
 
-  // An event that disappears (expired, deleted, filtered out) takes its card with it.
+  // An event that disappears (expired, deleted, filtered out) takes its card
+  // with it, and the selection is cleared so the card doesn't come back by
+  // itself when the event is shown again. Cleared during render (React's
+  // pattern for state that follows props), so there's no stale frame.
   const selected = events.find((e) => e.id === selectedId)
+  if (selectedId && !selected) setSelectedId(null)
 
   return (
     <div className="event-board-map" aria-label="Event locations" role="region">

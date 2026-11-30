@@ -36,6 +36,7 @@ export function readEvent(snap) {
     address: str(d.address),
     capacity: count(d.capacity) || null,
     goingCount: count(d.goingCount),
+    version: count(d.version) ?? 0,
     startsAt: date(d.startsAt),
     endsAt: date(d.endsAt),
     hostId: str(d.hostId) || null,
@@ -83,6 +84,7 @@ export async function createEvent(host, eventId, e) {
     tx.set(ref, {
       ...editableFields(e),
       goingCount: 0, // kept in step with RSVPs; see lib/rsvps.js
+      version: 0, // +1 on every host edit; see updateEvent
       hostId: host.uid,
       createdAt: serverTimestamp(),
     })
@@ -110,6 +112,15 @@ export class CapacityBelowGoingError extends Error {
   }
 }
 
+// Thrown when the event was edited (say in another tab) after the form being
+// saved was loaded. Saving anyway would silently undo that edit.
+export class StaleEventError extends Error {
+  constructor() {
+    super('This event was changed since it was loaded.')
+    this.name = 'StaleEventError'
+  }
+}
+
 // Saves the host's edits to events/{eventId}. Only the editable fields are
 // written: the host, creation time and going count stay as they are (the
 // rules refuse changes to those anyway).
@@ -117,15 +128,22 @@ export class CapacityBelowGoingError extends Error {
 // The new capacity is checked against the going count inside a transaction,
 // so an RSVP that lands while the host is editing can't leave the event with
 // more people going than spots. The rules enforce the same check.
-export async function updateEvent(eventId, e) {
+//
+// `baseVersion` is the event's `version` when the form loaded (from
+// readEvent). Every edit bumps it, so if it has moved, someone saved in
+// between and this throws StaleEventError instead of overwriting their
+// changes. RSVPs don't bump it, so they never cause a conflict.
+export async function updateEvent(eventId, e, baseVersion) {
   const ref = doc(db, 'events', eventId)
   const fields = editableFields(e)
   await runTransaction(db, async (tx) => {
     const snap = await tx.get(ref)
     if (!snap.exists()) throw new Error('Event not found.')
-    const going = count(snap.data().goingCount) ?? 0
+    const current = readEvent(snap)
+    if (current.version !== baseVersion) throw new StaleEventError()
+    const going = current.goingCount ?? 0
     if (fields.capacity != null && fields.capacity < going) throw new CapacityBelowGoingError(going)
-    tx.update(ref, fields)
+    tx.update(ref, { ...fields, version: current.version + 1 })
   })
 }
 
