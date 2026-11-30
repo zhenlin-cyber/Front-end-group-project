@@ -9,7 +9,7 @@ export default function Navbar() {
     <nav className="navbar">
       <Link to="/" className="brand">Link Up</Link>
       <div className="nav-links">
-        <NavLink to="/" end>Board</NavLink>
+        <NavLink to="/board">Board</NavLink>
         {user && <NavLink to="/events/new">Post event</NavLink>}
         {user && <NavLink to="/my-events">My events</NavLink>}
       </div>

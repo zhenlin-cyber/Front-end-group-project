@@ -133,7 +133,9 @@ service cloud.firestore {
     // Any change to whether someone is "going" must update the event's
     // goingCount in the same write (the app does this in a transaction).
     match /rsvps/{rsvpId} {
-      allow read: if true; // live RSVP counts show on the public board
+      // Members only: RSVPs carry names and photos. Signed-out visitors see the
+      // event's goingCount instead, which lives on the (public) event.
+      allow read: if signedIn();
       allow create: if signedIn()
         && request.resource.data.userId == request.auth.uid
         && rsvpId == request.resource.data.eventId + '_' + request.auth.uid

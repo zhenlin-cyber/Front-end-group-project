@@ -10,7 +10,8 @@ export default function Login() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const from = location.state?.from?.pathname || '/'
+  // After signing in, go back where you were headed, else to the board.
+  const from = location.state?.from?.pathname || '/board'
 
   if (user) return <Navigate to={from} replace />
 

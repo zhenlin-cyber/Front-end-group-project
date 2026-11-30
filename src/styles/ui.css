@@ -22,18 +22,52 @@
 }
 
 /* ---------- Button ---------- */
+/* Same feedback on every button: lift on hover, press on click, focus ring,
+   and an eased colour change when aria-pressed flips (chips, RSVP). */
 .ui-button {
+  position: relative;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   padding: var(--space-1) var(--space-2); line-height: normal;
   border: var(--border-width) solid var(--color-ink); border-radius: var(--radius-control);
-  background: transparent; color: var(--color-ink);
-  font: inherit; font-size: var(--text-sm); cursor: pointer; white-space: nowrap;
+  background: var(--color-field); color: var(--color-ink);
+  font: inherit; font-size: var(--text-sm); font-weight: var(--weight-semibold);
+  cursor: pointer; white-space: nowrap; text-decoration: none;
+  transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out),
+    transform var(--motion-fast) var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
 }
 .ui-button--primary { background: var(--color-ink); color: var(--color-ink-inverse); }
-.ui-button:hover:not(:disabled) { filter: brightness(0.94); }
-.ui-button--primary:hover:not(:disabled) { filter: none; opacity: 0.85; }
-.ui-button:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
-.ui-button:disabled { opacity: 0.6; cursor: default; }
+.ui-button--lg { padding: 12px var(--space-4); font-size: 16px; }
+
+.ui-button:hover:not(:disabled):not([aria-disabled="true"]) {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-raised);
+  background: var(--color-hover);
+}
+.ui-button--primary:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--color-ink-hover); }
+.ui-button:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translateY(0) scale(0.97);
+  box-shadow: none;
+  transition-duration: 60ms;
+}
+.ui-button:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 3px; }
+.ui-button:disabled, .ui-button[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+.ui-button[aria-disabled="true"] { pointer-events: none; }
+
+/* A toggle that just turned on gets a small pop, so the change is noticed. */
+.ui-button[aria-pressed="true"] { animation: ui-pop var(--motion-medium) var(--ease-out); }
+@keyframes ui-pop { 40% { transform: scale(1.05); } }
+
+/* Loading: the label stays (so the width doesn't jump) and a spinner leads it. */
+.ui-button--loading { cursor: progress; }
+.ui-button--loading:disabled { opacity: 0.85; }
+.ui-button__spinner {
+  width: 14px; height: 14px; flex: none; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent;
+  animation: ui-spin 0.7s linear infinite;
+}
+@keyframes ui-spin { to { transform: rotate(360deg); } }
 .ui-button-group { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 /* Buttons share the row equally */
 .ui-button-group--fill > .ui-button { flex: 1 1 0; min-width: 0; }
@@ -130,4 +164,31 @@ a.ui-person:hover span { text-decoration: underline; }
 }
 @media (max-width: 960px) {
   .ui-split { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+}
+
+/* ---------- Interactions shared across the app ---------- */
+/* Cards that are links (event rows, board list) lift and darken their border. */
+a.ui-card, a > .ui-card, .ui-card--link {
+  transition: border-color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out),
+    transform var(--motion-fast) var(--ease-out);
+}
+a:hover > .ui-card, a.ui-card:hover, .ui-card--link:hover {
+  border-color: var(--color-ink); box-shadow: var(--shadow-raised); transform: translateY(-2px);
+}
+a:focus-visible > .ui-card, a.ui-card:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+a:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; border-radius: 4px; }
+
+/* Each page eases in when you navigate to it (see components/PageTransition). */
+.page-enter { animation: page-enter var(--motion-medium) var(--ease-out) both; }
+@keyframes page-enter { from { opacity: 0; transform: translateY(8px); } }
+
+/* Respect the system "reduce motion" setting: keep colour changes, drop movement. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important; animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+  .ui-button:hover:not(:disabled), .ui-button:active:not(:disabled),
+  a:hover > .ui-card, a.ui-card:hover, .ui-card--link:hover { transform: none; }
+  .ui-button__spinner { animation: none; border-right-color: currentColor; opacity: 0.6; }
 }

@@ -110,7 +110,7 @@ export default function DesignSystem() {
       </Demo>
 
       <Demo name="<BackLink>">
-        <BackLink to="/">Back to event map</BackLink>
+        <BackLink to="/board">Back to event map</BackLink>
       </Demo>
     </div>
   )

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore'
 import { db } from '../firebase'
 import { useAuth } from '../context/authContext'
@@ -36,8 +36,10 @@ function formatTimeRange(start, end) {
   return `${part(start)} ${meridiem(start)}-${part(end)} ${meridiem(end)}`
 }
 
-// RSVP docs carry a copy of the name/photo so signed-out visitors can see them.
-// Only strings are used, so a malformed RSVP can't break the page.
+// RSVP docs carry a copy of each person's name and photo for the lists below.
+// Only signed-in members can read them (see firestore.rules); signed-out
+// visitors see the going count from the event instead. Only strings are used,
+// so a malformed RSVP can't break the page.
 const text = (v) => (typeof v === 'string' ? v : '')
 const toPerson = (r) => ({
   uid: text(r.userId) || undefined,
@@ -49,9 +51,9 @@ export default function EventDetails() {
   const { eventId } = useParams()
   const { user } = useAuth()
   const [eventResult, setEventResult] = useState({ eventId: null, status: 'loading' })
-  const [rsvps, setRsvps] = useState([])
+  const [rsvpResult, setRsvps] = useState({ eventId: null, list: [] })
   const [host, setHost] = useState(null)
-  const [saving, setSaving] = useState(false)
+  const [saving, setSaving] = useState(null) // the status being saved, for the button's spinner
   const [rsvpError, setRsvpError] = useState('')
 
   useEffect(() => {
@@ -68,16 +70,20 @@ export default function EventDetails() {
         setEventResult({ eventId, status: 'error' })
       },
     )
-    const unsubRsvps = onSnapshot(
+    return unsubEvent
+  }, [eventId])
+
+  // Who's going is for members only: the rules refuse RSVP reads when signed
+  // out, so don't even ask until someone is signed in.
+  const uid = user?.uid
+  useEffect(() => {
+    if (!uid) return
+    return onSnapshot(
       query(collection(db, 'rsvps'), where('eventId', '==', eventId)),
-      (snap) => setRsvps(snap.docs.map((d) => d.data())),
+      (snap) => setRsvps({ eventId, list: snap.docs.map((d) => d.data()) }),
       (err) => console.error('RSVP listener failed:', err),
     )
-    return () => {
-      unsubEvent()
-      unsubRsvps()
-    }
-  }, [eventId])
+  }, [eventId, uid])
 
   const status = eventResult.eventId === eventId ? eventResult.status : 'loading'
   const event = eventResult.event
@@ -100,6 +106,8 @@ export default function EventDetails() {
   if (status === 'error') return <p className="center error">Couldn't load this event.</p>
 
   const { startsAt, endsAt } = event
+  // Nothing from a previous event or a previous sign-in leaks into this view.
+  const rsvps = user && rsvpResult.eventId === eventId ? rsvpResult.list : []
   const going = rsvps.filter((r) => rsvpStatus(r) === GOING)
   const interested = rsvps.filter((r) => rsvpStatus(r) === INTERESTED)
   const mine = user && rsvps.find((r) => r.userId === user.uid)
@@ -112,7 +120,7 @@ export default function EventDetails() {
   const hostProfile = host?.uid === hostId ? host : null
 
   const choose = async (next) => {
-    setSaving(true)
+    setSaving(next)
     setRsvpError('')
     try {
       if (myStatus === next) await removeRsvp(eventId, user.uid)
@@ -125,7 +133,7 @@ export default function EventDetails() {
         setRsvpError("Couldn't save your RSVP. Try again.")
       }
     } finally {
-      setSaving(false)
+      setSaving(null)
     }
   }
 
@@ -136,7 +144,7 @@ export default function EventDetails() {
 
   return (
     <div className="ui-page-wide">
-      <BackLink to="/">Back to event map</BackLink>
+      <BackLink to="/board">Back to event map</BackLink>
 
       <div className="ui-split">
         <LocationCard
@@ -175,7 +183,8 @@ export default function EventDetails() {
                     variant={myStatus !== INTERESTED ? 'primary' : 'secondary'}
                     className="ed-btn-going"
                     aria-pressed={myStatus === GOING}
-                    disabled={saving || isFull}
+                    disabled={Boolean(saving) || isFull}
+                    loading={saving === GOING}
                     onClick={() => choose(GOING)}
                   >
                     {myStatus === GOING ? "You're going ✓" : isFull ? 'Full' : 'Going'}
@@ -183,7 +192,8 @@ export default function EventDetails() {
                   <Button
                     variant={myStatus === INTERESTED ? 'primary' : 'secondary'}
                     aria-pressed={myStatus === INTERESTED}
-                    disabled={saving}
+                    disabled={Boolean(saving)}
+                    loading={saving === INTERESTED}
                     onClick={() => choose(INTERESTED)}
                   >
                     {myStatus === INTERESTED ? 'Interested ✓' : 'Interested'}
@@ -193,7 +203,7 @@ export default function EventDetails() {
               </>
             ) : (
               <ButtonGroup fill>
-                <Button to="/login" variant="primary">
+                <Button to="/login" state={{ from: { pathname: `/events/${eventId}` } }} variant="primary">
                   Sign in to RSVP
                 </Button>
               </ButtonGroup>
@@ -214,13 +224,24 @@ export default function EventDetails() {
             />
           </Section>
 
-          <div className="ed-people-columns">
-            <PeopleList
-              title={capacity != null ? `Going (${going.length}/${capacity})` : `Going (${going.length})`}
-              people={going.map(toPerson)}
-            />
-            <PeopleList title={`Interested (${interested.length})`} people={interested.map(toPerson)} />
-          </div>
+          {user ? (
+            <div className="ed-people-columns">
+              <PeopleList
+                title={capacity != null ? `Going (${going.length}/${capacity})` : `Going (${going.length})`}
+                people={going.map(toPerson)}
+              />
+              <PeopleList title={`Interested (${interested.length})`} people={interested.map(toPerson)} />
+            </div>
+          ) : (
+            <Section title={capacity != null ? `Going (${goingCount}/${capacity})` : `Going (${goingCount})`}>
+              <Body className="muted">
+                <Link to="/login" state={{ from: { pathname: `/events/${eventId}` } }} className="ed-signin-link">
+                  Sign in
+                </Link>{' '}
+                to see who's going.
+              </Body>
+            </Section>
+          )}
         </Stack>
       </div>
     </div>

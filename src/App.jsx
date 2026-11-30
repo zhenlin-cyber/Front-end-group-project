@@ -1,10 +1,12 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './context/AuthProvider'
 import Navbar from './components/Navbar'
+import PageTransition from './components/PageTransition'
 import ProtectedRoute from './components/ProtectedRoute'
+import Landing from './pages/Landing'
 import Login from './pages/Login'
 import Profile from './pages/Profile'
-import Placeholder from './pages/Placeholder'
+import EventBoard from './pages/EventBoard'
 import EventDetails from './pages/EventDetails'
 import DesignSystem from './pages/DesignSystem'
 import CreateEvent from './pages/CreateEvent'
@@ -17,33 +19,39 @@ export default function App() {
       <BrowserRouter>
         <Navbar />
         <main className="container">
-          <Routes>
-            {/* Public */}
-            <Route path="/" element={<Placeholder title="Event board" owner="Persons 2 & 3" />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/design" element={<DesignSystem />} />
-            <Route path="/events/:eventId" element={<EventDetails />} />
+          <PageTransition>
+            <Routes>
+              {/* Public */}
+              {/* The landing page is the first page for everyone; the board is at /board. */}
+              <Route path="/" element={<Landing />} />
+              <Route path="/about" element={<Navigate to="/" replace />} />
+              <Route path="/board" element={<EventBoard />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/design" element={<DesignSystem />} />
+              <Route path="/events/:eventId" element={<EventDetails />} />
 
-            {/* Signed-in only */}
-            <Route
-              path="/profile/:uid"
-              element={<ProtectedRoute><Profile /></ProtectedRoute>}
-            />
-            <Route
-              path="/events/new"
-              element={<ProtectedRoute><CreateEvent /></ProtectedRoute>}
-            />
-            <Route
-              path="/events/:eventId/attendance"
-              element={<ProtectedRoute><ConfirmAttendance /></ProtectedRoute>}
-            />
-            <Route
-              path="/my-events"
-              element={<ProtectedRoute><MyEventsPage /></ProtectedRoute>}
-            />
+              {/* Signed-in only */}
+              <Route
+                path="/profile/:uid"
+                element={<ProtectedRoute><Profile /></ProtectedRoute>}
+              />
+              <Route
+                path="/events/new"
+                element={<ProtectedRoute><CreateEvent /></ProtectedRoute>}
+              />
+              <Route
+                path="/events/:eventId/attendance"
+                element={<ProtectedRoute><ConfirmAttendance /></ProtectedRoute>}
+              />
+              <Route
+                path="/my-events"
+                element={<ProtectedRoute><MyEventsPage /></ProtectedRoute>}
+              />
 
-            <Route path="*" element={<p className="center">Page not found.</p>} />
-          </Routes>
+
+              <Route path="*" element={<p className="center">Page not found.</p>} />
+            </Routes>
+          </PageTransition>
         </main>
       </BrowserRouter>
     </AuthProvider>
