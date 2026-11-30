@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { ACTIVITY_TYPES } from '../lib/events'
-import { googleMapsKey, importMapsLibrary, mapId } from '../lib/googleMaps'
+import { DEFAULT_CENTER, googleMapsKey, importMapsLibrary, mapId } from '../lib/googleMaps'
+import pinCircle from '../assets/board/pin-icon-circle.svg'
+import { activityPin, EMOJI } from './ActivityIcon'
 import { Button, DateTile } from './ui'
 
 const typeLabel = (value) => ACTIVITY_TYPES.find((t) => t.value === value)?.label
@@ -19,10 +21,32 @@ function spotsText({ goingCount, capacity }) {
   return going >= capacity ? `Full (${going}/${capacity})` : `${going}/${capacity} going`
 }
 
-// The pin itself: a plain element, so it can react to hover.
-function makePin() {
+// The pin itself: the Figma event marker for the event's activity type, with
+// that type's emoji where the design's circle sits. Plain DOM (Maps draws it), so it can react
+// to hover.
+function makePin(event) {
   const pin = document.createElement('div')
-  pin.className = 'map-pin'
+  pin.className = `map-marker activity--${event.activityType || 'none'}`
+  const shape = document.createElement('img')
+  shape.className = 'map-marker__pin'
+  shape.src = activityPin(event.activityType)
+  shape.alt = ''
+  pin.append(shape)
+  const emoji = EMOJI[event.activityType]
+  if (emoji) {
+    const glyph = document.createElement('span')
+    glyph.className = 'icon map-marker__icon'
+    glyph.style.setProperty('--icon-size', '24px')
+    glyph.textContent = emoji
+    pin.append(glyph)
+  } else {
+    // No type: the design's empty circle.
+    const circle = document.createElement('img')
+    circle.className = 'map-marker__circle'
+    circle.src = pinCircle
+    circle.alt = ''
+    pin.append(circle)
+  }
   return pin
 }
 
@@ -42,8 +66,8 @@ function makeTooltip(event) {
 // Marks the picked and highlighted pins (they grow and come to the front).
 function styleMarkers(markers, selectedId, highlightId) {
   for (const [id, { pin, marker }] of markers) {
-    pin.classList.toggle('map-pin--selected', id === selectedId)
-    pin.classList.toggle('map-pin--highlight', id === highlightId && id !== selectedId)
+    pin.classList.toggle('map-marker--selected', id === selectedId)
+    pin.classList.toggle('map-marker--highlight', id === highlightId && id !== selectedId)
     marker.zIndex = id === selectedId || id === highlightId ? 10 : null
   }
 }
@@ -77,94 +101,109 @@ function EventDetailCard({ event, onClose }) {
   )
 }
 
-// Board map (Philmon's). One pin per event:
+// Board map (Philmon's). Fills its parent; the board floats its search bar
+// and results panel on top. One pin per event:
 //   hover a pin  → a label with the title and time
 //   click a pin  → a detail card with place, spots and a link (Enter works too)
 // `highlightId` (the list row under the mouse) enlarges that pin.
-export default function EventMap({ events, highlightId }) {
+// `padding` keeps pins clear of whatever is floating over the map when it
+// first zooms to fit them.
+export default function EventMap({ events, highlightId, padding = 64 }) {
   const canvasRef = useRef(null)
+  const mapRef = useRef(null) // { map, tooltip, AdvancedMarkerElement, LatLngBounds }
+  const fittedRef = useRef(false)
   const markersRef = useRef(new Map()) // id → { marker, pin }
-  const [status, setStatus] = useState('loading')
+  const [status, setStatus] = useState(googleMapsKey ? 'loading' : 'no-key')
   const [selectedId, setSelectedId] = useState(null)
 
+  // The map is made once. Filtering or a live update only swaps the pins, so
+  // the view doesn't jump while someone types in the search box.
   useEffect(() => {
+    if (!googleMapsKey) return
     let cancelled = false
-    const markers = markersRef.current
-    const cleanups = []
-
-    async function showMap() {
-      const [{ Map, InfoWindow }, { LatLngBounds }, { AdvancedMarkerElement }] = await Promise.all([
-        importMapsLibrary('maps'),
-        importMapsLibrary('core'),
-        importMapsLibrary('marker'),
-      ])
-      if (cancelled) return
-
-      const center = { lat: events[0].lat, lng: events[0].lng }
-      const map = new Map(canvasRef.current, {
-        center, zoom: 15, mapId, clickableIcons: false, streetViewControl: false, mapTypeControl: false,
+    let clickAway
+    Promise.all([importMapsLibrary('maps'), importMapsLibrary('core'), importMapsLibrary('marker')])
+      .then(([{ Map, InfoWindow }, { LatLngBounds }, { AdvancedMarkerElement }]) => {
+        if (cancelled) return
+        const map = new Map(canvasRef.current, {
+          center: DEFAULT_CENTER, zoom: 14, mapId, clickableIcons: false,
+          streetViewControl: false, mapTypeControl: false, fullscreenControl: false,
+        })
+        // Clicking empty map closes the detail card.
+        clickAway = map.addListener('click', () => setSelectedId(null))
+        const tooltip = new InfoWindow({ headerDisabled: true, disableAutoPan: true })
+        mapRef.current = { map, tooltip, AdvancedMarkerElement, LatLngBounds }
+        setStatus('ready')
       })
-      const tooltip = new InfoWindow({ headerDisabled: true, disableAutoPan: true })
-      const bounds = new LatLngBounds()
-      const locations = new Set()
-
-      for (const event of events) {
-        const position = { lat: event.lat, lng: event.lng }
-        bounds.extend(position)
-        locations.add(`${event.lat},${event.lng}`)
-
-        const pin = makePin()
-        const marker = new AdvancedMarkerElement({
-          map,
-          position,
-          content: pin,
-          title: event.title,
-          gmpClickable: true,
-        })
-        const showTip = () => {
-          tooltip.setContent(makeTooltip(event))
-          tooltip.open({ map, anchor: marker, shouldFocus: false })
-        }
-        const hideTip = () => tooltip.close()
-        const select = () => {
-          hideTip()
-          setSelectedId(event.id)
-          map.panTo(position)
-        }
-        pin.addEventListener('mouseenter', showTip)
-        pin.addEventListener('mouseleave', hideTip)
-        marker.addEventListener('gmp-click', select)
-        cleanups.push(() => {
-          pin.removeEventListener('mouseenter', showTip)
-          pin.removeEventListener('mouseleave', hideTip)
-          marker.removeEventListener('gmp-click', select)
-          marker.map = null
-        })
-        markers.set(event.id, { marker, pin })
-      }
-
-      // Clicking empty map closes the detail card.
-      const clickAway = map.addListener('click', () => setSelectedId(null))
-      cleanups.push(() => clickAway.remove(), () => tooltip.close())
-
-      if (locations.size > 1) map.fitBounds(bounds, 64)
-      setStatus('ready')
-    }
-
-    showMap().catch((error) => {
-      if (cancelled) return
-      console.error(error)
-      setStatus('error')
-    })
-
+      .catch((error) => {
+        if (cancelled) return
+        console.error(error)
+        setStatus('error')
+      })
     return () => {
       cancelled = true
+      clickAway?.remove()
+      mapRef.current?.tooltip.close()
+      mapRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    if (status !== 'ready') return
+    const { map, tooltip, AdvancedMarkerElement, LatLngBounds } = mapRef.current
+    const markers = markersRef.current
+    const cleanups = []
+    const bounds = new LatLngBounds()
+    const locations = new Set()
+
+    for (const event of events) {
+      const position = { lat: event.lat, lng: event.lng }
+      bounds.extend(position)
+      locations.add(`${event.lat},${event.lng}`)
+
+      const pin = makePin(event)
+      const marker = new AdvancedMarkerElement({ map, position, content: pin, title: event.title, gmpClickable: true })
+      const showTip = () => {
+        tooltip.setContent(makeTooltip(event))
+        tooltip.open({ map, anchor: marker, shouldFocus: false })
+      }
+      const hideTip = () => tooltip.close()
+      const select = () => {
+        hideTip()
+        setSelectedId(event.id)
+        map.panTo(position)
+      }
+      pin.addEventListener('mouseenter', showTip)
+      pin.addEventListener('mouseleave', hideTip)
+      marker.addEventListener('gmp-click', select)
+      cleanups.push(() => {
+        pin.removeEventListener('mouseenter', showTip)
+        pin.removeEventListener('mouseleave', hideTip)
+        marker.removeEventListener('gmp-click', select)
+        marker.map = null
+      })
+      markers.set(event.id, { marker, pin })
+    }
+
+    // Zoom to the events the first time there are some; after that, leave the
+    // view where the person put it.
+    if (!fittedRef.current && events.length > 0) {
+      fittedRef.current = true
+      if (locations.size > 1) map.fitBounds(bounds, padding)
+      else map.setCenter({ lat: events[0].lat, lng: events[0].lng })
+    }
+    styleMarkers(markers, selectedId, highlightId)
+
+    return () => {
+      tooltip.close()
       cleanups.forEach((fn) => fn())
       markers.clear()
     }
-  }, [events])
+    // selectedId/highlightId are applied by the effect below; listing them
+    // here would rebuild every pin on hover.
+  }, [events, status, padding])
 
-  // Selected and highlighted pins grow; done on the existing pins, so the map isn't rebuilt.
+  // Selected and highlighted pins grow; done on the existing pins, so nothing is rebuilt.
   useEffect(() => styleMarkers(markersRef.current, selectedId, highlightId), [selectedId, highlightId, status])
 
   // Escape closes the detail card.
@@ -175,26 +214,18 @@ export default function EventMap({ events, highlightId }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [selectedId])
 
-  // An event that disappears (expired, deleted) takes its card with it.
+  // An event that disappears (expired, deleted, filtered out) takes its card with it.
   const selected = events.find((e) => e.id === selectedId)
 
   return (
-    <>
-      {status === 'loading' && <p role="status" className="muted">Loading map…</p>}
-      {status === 'error' && <p role="status" className="muted">Google Maps is unavailable. You can still browse events below.</p>}
-      <div className="event-board-map" aria-label="Event locations" role="region" hidden={status === 'error'}>
-        <div ref={canvasRef} className="event-board-map-canvas" />
-        {selected && <EventDetailCard key={selected.id} event={selected} onClose={() => setSelectedId(null)} />}
-        {status === 'ready' && !selected && (
-          <p className="map-hint" aria-hidden="true">Hover a pin for a preview · click for details</p>
-        )}
-      </div>
-    </>
+    <div className="event-board-map" aria-label="Event locations" role="region">
+      <div ref={canvasRef} className="event-board-map-canvas" />
+      {status !== 'ready' && (
+        <p role="status" className="event-board-map-status muted">
+          {status === 'loading' ? 'Loading map…' : 'The event map is unavailable. You can still browse the results.'}
+        </p>
+      )}
+      {selected && <EventDetailCard key={selected.id} event={selected} onClose={() => setSelectedId(null)} />}
+    </div>
   )
-}
-
-export function EventLocations({ events, highlightId }) {
-  if (events.length === 0) return <p className="muted">No events with mapped locations yet.</p>
-  if (!googleMapsKey) return <p className="muted">The event map is unavailable. Browse events below.</p>
-  return <EventMap events={events} highlightId={highlightId} />
 }
