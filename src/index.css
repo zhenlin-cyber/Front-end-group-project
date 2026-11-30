@@ -158,6 +158,14 @@ body:has(.login) {
 /* One column (Figma "event details"), tinted by the event's activity type and
    sized like create event. */
 .ui-page-wide.ed-page { width: min(560px, calc(100vw - 2rem)); display: flex; flex-direction: column; gap: var(--space-3); }
+/* Other people's live cursors (LiveCursors.jsx): the Figma arrow, tilted like
+   in the design, with its tip on the exact point the person is pointing at. */
+.ed-page { position: relative; }
+.live-cursor > svg {
+  position: absolute; left: 0; top: 0;
+  transform-origin: 17.1px 1.4px;
+  transform: translate(-17.1px, -1.4px) rotate(-32deg);
+}
 .ed-page .ui-title { font-size: 24px; }
 .ed-page .ui-stack { gap: 20px; }
 .ed-page .ui-section { gap: 12px; }
