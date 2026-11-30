@@ -58,8 +58,10 @@ export default function MyEventsPage() {
   const attending = useMemo(() => splitByEnd(ready ? result.attending : [], now), [ready, result, now])
   const hosting = useMemo(() => splitByEnd(ready ? result.hosting : [], now), [ready, result, now])
 
-  if (status === 'loading') return <p className="center muted">Loading your events…</p>
-  if (status === 'error') return <p className="center error">Couldn't load your events. Try refreshing.</p>
+  // Loading and error stay inside .me-page so the yellow background shows
+  // from the start instead of switching on once the events load.
+  if (status === 'loading') return <div className="ui-page-wide me-page"><p className="center muted">Loading your events…</p></div>
+  if (status === 'error') return <div className="ui-page-wide me-page"><p className="center error">Couldn't load your events. Try refreshing.</p></div>
 
   return (
     <div className="ui-page-wide me-page">

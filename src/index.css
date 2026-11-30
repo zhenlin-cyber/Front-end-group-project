@@ -488,8 +488,10 @@ body:has(.board) .page-enter { height: 100%; }
 }
 
 /* ---------- Landing page ---------- */
-/* Off-white fading into soft yellow, like the sign in page. */
-body:has(.landing) {
+/* Off-white fading into soft yellow, like the sign in page and default
+   create event. My events uses it too. */
+body:has(.landing),
+body:has(.me-page) {
   min-height: 100dvh;
   background: linear-gradient(180deg, var(--color-surface) 23%, var(--color-default-wash) 99%) fixed;
 }
