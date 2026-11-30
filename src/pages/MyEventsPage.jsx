@@ -1,62 +1,34 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useAuth } from '../context/authContext'
 import { loadMyEvents, splitByEnd } from '../lib/myEvents'
 import { useNow } from '../lib/useNow'
-import { Body, Card, DateTile, InfoRow, Label, Section, Stack, Tile, Title } from '../components/ui'
+import EventCard, { rsvpSummary } from '../components/EventCard'
+import { BackLink, Title } from '../components/ui'
 
-// "Fri, Dec 4 · 3-5 PM"
-function formatWhen(start, end) {
-  if (!start) return 'Time TBD'
-  const day = start.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
-  const time = (d) => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
-  return end ? `${day} · ${time(start)} – ${time(end)}` : `${day} · ${time(start)}`
-}
-
-// Going is a solid pill, Interested an outlined one, so the two read apart at a glance.
-function StatusBadge({ status }) {
-  const going = status !== 'interested'
+// One subsection of a panel, e.g. "Upcoming (2)" and its cards, or `empty`
+// when it has none.
+function EventList({ title, events, empty, detail, person = false }) {
   return (
-    <span className={`me-status ${going ? 'me-status--going' : 'me-status--interested'}`}>
-      {going ? 'Going' : 'Interested'}
-    </span>
-  )
-}
-
-// One event as a card: date tile, title, time and place, linking to the event
-// page. `badge` adds a Going/Interested pill.
-function EventRow({ event, note, badge }) {
-  return (
-    <Card as="li" className={`me-row ${badge === 'interested' ? 'me-row--interested' : ''}`.trim()}>
-      <Link to={`/events/${event.id}`} className="me-row__link">
-        <InfoRow
-          leading={event.startsAt ? <DateTile date={event.startsAt} /> : <Tile size={48} aria-hidden="true" />}
-          title={event.title}
-          subtitle={[formatWhen(event.startsAt, event.endsAt), event.locationName, note].filter(Boolean).join(' · ')}
-        />
-      </Link>
-      {badge && <StatusBadge status={badge} />}
-    </Card>
-  )
-}
-
-// A titled group of event rows with its count, e.g. "Upcoming · Going (2)".
-// Shows `empty` when there's nothing in it, and an optional `hint` line.
-function EventList({ title, events, empty, renderRow, hint }) {
-  return (
-    <Section title={`${title} (${events.length})`}>
-      {hint && events.length > 0 && <Body className="muted me-hint">{hint}</Body>}
+    <section className="me-list">
+      <h3>{title} ({events.length})</h3>
       {events.length === 0 ? (
-        <Body className="muted">{empty}</Body>
+        <p className="muted">{empty}</p>
       ) : (
-        <ul className="me-list">{events.map(renderRow)}</ul>
+        <ul>
+          {events.map((e) => (
+            <li key={e.id}><EventCard event={e} detail={detail(e)} person={person} /></li>
+          ))}
+        </ul>
       )}
-    </Section>
+    </section>
   )
 }
 
-// My events (/my-events): events you RSVP'd to (Attending) and events you
-// created (Hosting), each split into upcoming and past.
+const rsvpLabel = (e) => (e.myStatus === 'interested' ? 'RSVP: Interested' : 'RSVP: Going')
+
+// My events (/my-events), from the Figma 'my events' frame: two panels, the
+// events you RSVP'd to (Attended) and the ones you created (Hosted), each
+// split into upcoming and past.
 export default function MyEventsPage() {
   const { user } = useAuth()
   const uid = user?.uid
@@ -89,68 +61,46 @@ export default function MyEventsPage() {
   if (status === 'loading') return <p className="center muted">Loading your events…</p>
   if (status === 'error') return <p className="center error">Couldn't load your events. Try refreshing.</p>
 
-  // Upcoming RSVPs are split, so "I'm in" and "maybe" don't blur together.
-  const upcomingGoing = attending.upcoming.filter((e) => e.myStatus !== 'interested')
-  const upcomingInterested = attending.upcoming.filter((e) => e.myStatus === 'interested')
-  const attendingRow = (e) => <EventRow key={e.id} event={e} badge={e.myStatus === 'interested' ? 'interested' : 'going'} />
-  const hostingRow = (e) => <EventRow key={e.id} event={e} />
-
   return (
-    <div className="me-page">
-      <Stack>
-        <Title>My events</Title>
+    <div className="ui-page-wide me-page">
+      <BackLink to="/board">Back to event map</BackLink>
+      <Title>My events</Title>
 
-        <Stack>
-          <Label as="h2" className="me-group">Attending</Label>
-          {attending.upcoming.length === 0 ? (
-            <EventList
-              title="Upcoming"
-              events={[]}
-              empty="You haven't RSVP'd to any upcoming events."
-              renderRow={attendingRow}
-            />
-          ) : (
-            <>
-              <EventList
-                title="Upcoming · Going"
-                events={upcomingGoing}
-                empty="Nothing you've committed to yet."
-                renderRow={attendingRow}
-                hint="You've saved a spot. Hosts count on you showing up."
-              />
-              <EventList
-                title="Upcoming · Interested"
-                events={upcomingInterested}
-                empty="No maybes right now."
-                renderRow={attendingRow}
-                hint="No spot held. Switch to Going on the event page if you decide to come."
-              />
-            </>
-          )}
+      <div className="me-panels">
+        <section className="me-panel" aria-labelledby="me-attended">
+          <h2 id="me-attended">Attended</h2>
+          <EventList
+            title="Upcoming"
+            events={attending.upcoming}
+            empty="You haven't RSVP'd to any upcoming events."
+            detail={rsvpLabel}
+          />
           <EventList
             title="Past"
             events={attending.past}
             empty="Events you've attended will show up here once they end."
-            renderRow={attendingRow}
+            detail={rsvpLabel}
           />
-        </Stack>
+        </section>
 
-        <Stack>
-          <Label as="h2" className="me-group">Hosting</Label>
+        <section className="me-panel" aria-labelledby="me-hosted">
+          <h2 id="me-hosted">Hosted</h2>
           <EventList
             title="Upcoming"
             events={hosting.upcoming}
             empty="You're not hosting any upcoming events."
-            renderRow={hostingRow}
+            detail={(e) => rsvpSummary(e, e.interestedCount)}
+            person
           />
           <EventList
             title="Past"
             events={hosting.past}
             empty="Events you hosted will show up here once they end."
-            renderRow={hostingRow}
+            detail={(e) => `${e.goingCount ?? 0} attended`}
+            person
           />
-        </Stack>
-      </Stack>
+        </section>
+      </div>
     </div>
   )
 }

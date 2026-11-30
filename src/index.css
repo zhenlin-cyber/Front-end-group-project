@@ -246,22 +246,23 @@ body:has(.ce-page) {
 .ed-signin-link { color: var(--color-ink); font-weight: var(--weight-semibold); text-decoration: underline; }
 
 /* ---------- My events ---------- */
-.me-page { max-width: var(--column-main); margin-inline: auto; }
-.me-group { font-size: 20px; }
-.me-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.me-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.me-row__link { flex: 1 1 auto; min-width: 0; color: inherit; text-decoration: none; }
-.me-hint { margin: 0; font-size: 13px; }
-.me-row { transition: border-color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out), transform var(--motion-fast) var(--ease-out); }
-.me-row:hover { border-color: var(--color-ink); box-shadow: var(--shadow-raised); transform: translateY(-2px); }
-.me-row--interested { border-style: dashed; }
-.me-status {
-  flex: none; font-size: 12px; font-weight: var(--weight-semibold); line-height: 1; white-space: nowrap;
-  padding: 5px 10px; border-radius: 999px; border: var(--border-width) solid var(--color-ink);
+/* Two panels side by side, styled like the board's results panel and sharing
+   its event cards (components/EventCard.jsx). */
+.ui-page-wide.me-page { width: min(940px, calc(100vw - 2rem)); display: flex; flex-direction: column; gap: var(--space-3); }
+.me-page .ui-title { font-size: 24px; }
+.me-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.me-panel {
+  display: flex; flex-direction: column; gap: 12px; padding: 12px;
+  background: var(--color-surface); border: var(--border-width) solid var(--color-outline);
+  border-radius: var(--radius-card);
 }
-.me-status--going { background: var(--color-ink); color: var(--color-ink-inverse); }
-.me-status--interested { background: var(--color-field); color: var(--color-ink); border-style: dashed; }
-@media (prefers-reduced-motion: reduce) { .me-row:hover { transform: none; } }
+.me-panel h2 { margin: 0; font-size: 20px; font-weight: var(--weight-semibold); line-height: normal; }
+.me-list { display: flex; flex-direction: column; gap: 10px; }
+.me-list + .me-list { margin-top: 12px; } /* extra room between Upcoming and Past */
+.me-list h3 { margin: 0; font-size: 13px; font-weight: var(--weight-semibold); }
+.me-list p { margin: 0; }
+.me-list ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+@media (max-width: 760px) { .me-panels { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- Event details ---------- */
 .ed-ended { margin: 0; }

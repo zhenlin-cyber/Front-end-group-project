@@ -16,9 +16,6 @@ export const ICONS = {
   arts: artsIcon,
 }
 
-// Emoji for icons the design hasn't drawn yet (the person next to RSVP counts).
-const EMOJI = { person: '👤' }
-
 // Map pin for each activity type, from the Figma event marker. Events without a
 // type get the Experiences pin and no icon, like the marker's default.
 const PINS = { sports: sportsPin, experiences: experiencesPin, nature: naturePin, arts: artsPin }
@@ -27,17 +24,9 @@ export const activityPin = (type) => PINS[type] || PINS.experiences
 // Decorative: the label next to it says the same thing.
 //   <Icon name="sports" size={16} />
 export default function Icon({ name, size = 16, className = '' }) {
-  const classes = `icon ${className}`.trim()
-  if (ICONS[name]) {
-    return (
-      <img src={ICONS[name]} alt="" width={size} height={size} className={classes}
-        style={{ '--icon-size': `${size}px` }} />
-    )
-  }
-  if (!EMOJI[name]) return null
+  if (!ICONS[name]) return null
   return (
-    <span className={classes} style={{ '--icon-size': `${size}px` }} aria-hidden="true">
-      {EMOJI[name]}
-    </span>
+    <img src={ICONS[name]} alt="" width={size} height={size} className={`icon ${className}`.trim()}
+      style={{ '--icon-size': `${size}px` }} />
   )
 }

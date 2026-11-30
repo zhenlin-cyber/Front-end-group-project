@@ -1,40 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { collection, onSnapshot, query, where } from 'firebase/firestore'
-import { Link } from 'react-router-dom'
 import EventMap from '../components/EventMap'
 import Icon from '../components/ActivityIcon'
-import { Card } from '../components/ui'
+import EventCard, { rsvpSummary } from '../components/EventCard'
 import { useAuth } from '../context/authContext'
 import { db } from '../firebase'
 import { ACTIVITY_TYPES, readEvent } from '../lib/events'
 import { INTERESTED } from '../lib/rsvps'
 import searchIcon from '../assets/board/search.svg'
-
-// "3-5PM on Sat, Dec 5", "11AM-1PM on Sun, Dec 6", "6:30PM on Fri, Dec 4"
-function formatWhen(start, end) {
-  if (!start) return 'Time TBD'
-  const part = (d) => {
-    const h = d.getHours() % 12 || 12
-    const m = d.getMinutes()
-    return m ? `${h}:${String(m).padStart(2, '0')}` : `${h}`
-  }
-  const meridiem = (d) => (d.getHours() < 12 ? 'AM' : 'PM')
-  const day = start.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
-  const time = !end
-    ? `${part(start)}${meridiem(start)}`
-    : meridiem(start) === meridiem(end)
-      ? `${part(start)}-${part(end)}${meridiem(end)}`
-      : `${part(start)}${meridiem(start)}-${part(end)}${meridiem(end)}`
-  return `${time} on ${day}`
-}
-
-// "2/5 going, 10 interested". Interested counts come from RSVPs, which only
-// signed-in members can read, so signed-out visitors see the going count alone.
-function rsvpSummary(event, interested) {
-  const going = event.goingCount ?? 0
-  const goingText = event.capacity != null ? `${going}/${event.capacity} going` : `${going} going`
-  return interested == null ? goingText : `${goingText}, ${interested} interested`
-}
 
 // Only events with a real latitude/longitude can be pinned on the map.
 function hasCoordinates({ lat, lng }) {
@@ -184,21 +157,11 @@ export default function EventBoard() {
                 onFocus={() => setHoveredId(event.id)}
                 onBlur={() => setHoveredId(null)}
               >
-                <Link to={`/events/${encodeURIComponent(event.id)}`} className="event-board-row">
-                  <Card className="board-card">
-                    <span className={`board-card__type activity--${event.activityType || 'none'}`}>
-                      <Icon name={event.activityType} size={28} />
-                    </span>
-                    <div className="board-card__text">
-                      <p className="board-card__title">{event.title}</p>
-                      <p>{formatWhen(event.startsAt, event.endsAt)}</p>
-                      <p className="board-card__rsvps">
-                        <Icon name="person" size={14} />
-                        {rsvpSummary(event, interestedCounts ? interestedCounts[event.id] || 0 : null)}
-                      </p>
-                    </div>
-                  </Card>
-                </Link>
+                <EventCard
+                  event={event}
+                  person
+                  detail={rsvpSummary(event, interestedCounts ? interestedCounts[event.id] || 0 : null)}
+                />
               </li>
             ))}
           </ul>
