@@ -1,5 +1,6 @@
-import { doc, runTransaction, serverTimestamp, Timestamp } from 'firebase/firestore'
+import { doc, runTransaction, serverTimestamp } from 'firebase/firestore'
 import { db } from '../firebase'
+import { hasEnded, readEvent } from './events'
 
 // RSVP status. Older RSVPs without a status count as "going".
 export const GOING = 'going'
@@ -40,8 +41,7 @@ async function changeRsvp(eventId, uid, write) {
     const [eventSnap, rsvpSnap] = await Promise.all([tx.get(eventRef), tx.get(rsvpRef)])
     const willGo = write(tx, rsvpRef, rsvpSnap)
     if (!eventSnap.exists()) return // event deleted; just tidy up the RSVP
-    const { endsAt } = eventSnap.data()
-    if (endsAt instanceof Timestamp && endsAt.toMillis() <= Date.now()) throw new EventEndedError()
+    if (hasEnded(readEvent(eventSnap))) throw new EventEndedError() // the rules check the same
 
     const delta = (willGo ? 1 : 0) - (isGoing(rsvpSnap) ? 1 : 0)
     if (delta === 0) return

@@ -26,9 +26,18 @@ service cloud.firestore {
       return rsvp.get('status', 'going') == 'going';
     }
 
+    // Same as hasEnded() in src/lib/events.js: an event ends at endsAt, or at
+    // startsAt if it has no endsAt (older or hand-edited events). One with
+    // neither never ends.
+    function isOpen(e) {
+      return (e.get('endsAt', null) is timestamp && request.time < e.endsAt)
+        || (!(e.get('endsAt', null) is timestamp)
+            && (!(e.get('startsAt', null) is timestamp) || request.time < e.startsAt));
+    }
+
     // RSVPs lock when the event ends: no new ones, no changes, no removals.
     function eventOpen(eventId) {
-      return request.time < get(eventPath(eventId)).data.endsAt;
+      return isOpen(get(eventPath(eventId)).data);
     }
 
     function validStatus(rsvp) {
@@ -122,10 +131,10 @@ service cloud.firestore {
         && request.resource.data.hostId == resource.data.hostId
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.get('goingCount', 0) == resource.data.get('goingCount', 0)
-        && (request.time < resource.data.endsAt
-            || (request.resource.data.startsAt == resource.data.startsAt
-                && request.resource.data.endsAt == resource.data.endsAt
-                && request.resource.data.expiresAt == resource.data.expiresAt));
+        && (isOpen(resource.data)
+            || (request.resource.data.startsAt == resource.data.get('startsAt', null)
+                && request.resource.data.endsAt == resource.data.get('endsAt', null)
+                && request.resource.data.expiresAt == resource.data.get('expiresAt', null)));
       // Anyone signed in can move goingCount, but only by exactly what their own
       // RSVP change in this same write adds or removes, and never past capacity.
       allow update: if signedIn()
