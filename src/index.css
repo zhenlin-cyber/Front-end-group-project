@@ -18,36 +18,83 @@ a { color: inherit; text-decoration: none; }
 .center { text-align: center; margin-top: 3rem; font-size: var(--text-sm); }
 .muted { color: var(--muted); }
 .error { color: #c92a2a; }
+/* Read by screen readers, not shown. */
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* Emoji icons from components/ActivityIcon, sized to a square box. */
+.icon {
+  display: inline-grid; place-items: center; flex: none;
+  width: var(--icon-size, 16px); height: var(--icon-size, 16px);
+  font-size: calc(var(--icon-size, 16px) * 0.9); line-height: 1;
+}
+.activity--sports { --activity: var(--color-sports); --activity-soft: var(--color-sports-soft); }
+.activity--experiences { --activity: var(--color-experiences); --activity-soft: var(--color-experiences-soft); }
+.activity--nature { --activity: var(--color-nature); --activity-soft: var(--color-nature-soft); }
+.activity--arts { --activity: var(--color-arts); --activity-soft: var(--color-arts-soft); }
+.activity--none { --activity: var(--color-placeholder); --activity-soft: var(--color-placeholder); }
 
 /* ---------- Navbar ---------- */
+/* From the Figma board frame, scaled down: off-white bar, logo, outlined
+   buttons and the profile picture on the right. */
 .navbar {
-  display: flex; align-items: center; gap: var(--space-5);
-  padding: var(--space-2) var(--space-4);
-  background: var(--bg);
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+  min-height: 60px; padding: var(--space-1) var(--space-3);
+  background: var(--color-surface);
   border-bottom: var(--border-width) solid var(--color-outline);
   font-size: var(--text-sm);
 }
-.brand { font-weight: var(--weight-bold); font-size: 20px; color: var(--color-ink); }
-.nav-links { display: flex; gap: var(--space-4); flex: 1; }
-.nav-links a {
-  position: relative; color: var(--muted); padding: 4px 0;
-  transition: color var(--motion-fast) var(--ease-out);
+.brand { font-weight: var(--weight-bold); font-size: 24px; line-height: normal; color: var(--color-ink); }
+.nav-user { display: flex; align-items: center; gap: var(--space-2); }
+.navbar .nav-button {
+  padding: 6px 10px; border-color: var(--color-outline);
+  background: var(--color-surface); font-size: var(--text-sm);
 }
-/* An underline grows in on hover and stays on the current page. */
-.nav-links a::after {
-  content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px;
-  background: var(--color-ink); transform: scaleX(0); transform-origin: left;
-  transition: transform var(--motion-medium) var(--ease-out);
+.navbar .nav-button .ui-button__label { display: inline-flex; align-items: center; gap: 6px; }
+/* Profile picture button and the menu it opens (Figma "user profile menu"). */
+.profile-menu { position: relative; }
+.nav-profile {
+  display: block; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer;
 }
-.nav-links a:hover { color: var(--color-ink); }
-.nav-links a:hover::after, .nav-links a.active::after { transform: scaleX(1); }
-.nav-links a.active { color: var(--color-ink); font-weight: var(--weight-semibold); }
-.nav-user { display: flex; align-items: center; gap: var(--space-3); }
+.nav-profile .ui-avatar { transition: box-shadow var(--motion-fast) var(--ease-out); }
+.nav-profile:hover .ui-avatar { box-shadow: 0 0 0 2px var(--color-ink); }
+/* Open: a black ring just inside the edge. */
+.nav-profile[aria-expanded="true"] .ui-avatar { outline: 3px solid var(--color-ink); outline-offset: -3px; }
+.nav-profile:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 3px; }
+.profile-menu__panel {
+  position: absolute; top: calc(100% + var(--space-2)); right: 0; z-index: 20;
+  width: min(290px, calc(100vw - 2 * var(--space-2)));
+  display: flex; flex-direction: column; align-items: center; gap: var(--space-2);
+  padding: var(--space-3) var(--space-2);
+  background: var(--color-surface); border: var(--border-width) solid var(--color-outline);
+  border-radius: var(--radius-card);
+  text-align: center; color: var(--color-ink);
+  animation: map-detail-in var(--motion-medium) var(--ease-out) both;
+}
+.profile-menu__panel p { margin: 0; overflow-wrap: anywhere; }
+.profile-menu__who { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+.profile-menu__name { font-size: 20px; font-weight: var(--weight-semibold); }
+.profile-menu__email { font-size: 13px; font-weight: var(--weight-medium); }
+.profile-menu__stats { display: flex; gap: var(--space-1); width: 100%; }
+.profile-menu__stat {
+  flex: 1; height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px; border-radius: var(--radius-card); background: var(--color-tile);
+}
+.profile-menu__stat strong { font-size: 36px; font-weight: var(--weight-bold); line-height: normal; }
+.profile-menu__stat span { font-size: 13px; font-weight: var(--weight-medium); }
+.profile-menu .profile-menu__signout {
+  width: 100%; padding: 6px 10px; font-size: var(--text-sm);
+  border-color: var(--color-outline); background: var(--color-surface);
+}
+/* Narrow screens: icon-only buttons and a smaller picture. */
 @media (max-width: 600px) {
-  .navbar { flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
-  .nav-links { order: 3; flex-basis: 100%; }
-  .nav-profile span { display: none; }
-  .nav-user { margin-left: auto; }
+  .brand { font-size: 20px; }
+  .navbar .nav-button { padding: 6px; }
+  .navbar .nav-button .ui-button__label { font-size: 0; gap: 0; }
+  .nav-profile .ui-avatar { width: 34px; height: 34px; }
+  .profile-menu__panel { position: fixed; top: 60px; right: var(--space-2); }
 }
 
 /* ---------- Centered page cards (login, profile, placeholders) ---------- */
@@ -56,8 +103,32 @@ a { color: inherit; text-decoration: none; }
   padding: var(--space-5) var(--space-3);
   display: flex; flex-direction: column; gap: var(--space-2);
 }
-.login, .profile { align-items: center; text-align: center; }
-.login-button { margin-top: var(--space-2); }
+.profile { align-items: center; text-align: center; }
+
+/* ---------- Sign in (Figma "sign in page") ---------- */
+/* Drawn map on the left, welcome on the right, over the landing page's soft
+   yellow fade. */
+body:has(.login) {
+  min-height: 100dvh;
+  background: linear-gradient(180deg, var(--color-surface) 23%, var(--color-default-wash) 99%) fixed;
+}
+.login {
+  width: min(940px, 100%); margin: var(--space-5) auto 0;
+  display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--space-5); align-items: center;
+}
+.login-art { display: block; width: 100%; height: auto; }
+.login-text { display: flex; flex-direction: column; gap: var(--space-2); }
+.login-text .ui-title { font-size: 28px; }
+.login-text .ui-body { margin: 0; font-size: 15px; line-height: 1.5; }
+.login-button {
+  margin-top: var(--space-1); width: 100%;
+  background: rgba(0, 0, 0, 0.1); border-color: var(--color-ink);
+}
+.login-button:hover:not(:disabled) { background: rgba(0, 0, 0, 0.16); }
+@media (max-width: 760px) {
+  .login { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); margin-top: var(--space-2); }
+  .login-art { max-width: 420px; margin-inline: auto; }
+}
 
 /* ---------- Profile stats ---------- */
 .stats { display: flex; gap: var(--space-5); margin: var(--space-1) 0; }
@@ -84,22 +155,157 @@ a { color: inherit; text-decoration: none; }
 .location-card .ui-info-row { padding-bottom: var(--space-1); }
 
 /* ---------- Event details ---------- */
-.ed-btn-going { min-width: min(320px, 100%); }
+/* One column (Figma "event details"), tinted by the event's activity type and
+   sized like create event. */
+.ui-page-wide.ed-page { width: min(560px, calc(100vw - 2rem)); display: flex; flex-direction: column; gap: var(--space-3); }
+.ed-page .ui-title { font-size: 24px; }
+.ed-page .ui-stack { gap: 20px; }
+.ed-page .ui-section { gap: 12px; }
+.ed-page .ui-label, .ed-page .ui-info-row, .ed-page .ui-person, .ed-page .ui-body { font-size: 13px; }
+.ed-page .ui-info-row { gap: var(--space-2); }
+.ed-page .ui-info-row__text { gap: 4px; }
+.ed-page .ui-body { line-height: 1.5; }
+.ed-page .ui-button { padding: 6px 12px; font-size: 13px; }
+/* Date as a little calendar page: red month bar over a white day. */
+.ed-calendar { flex: none; width: 36px; display: flex; flex-direction: column; line-height: normal; font-weight: var(--weight-semibold); }
+.ed-calendar span {
+  align-self: stretch; text-align: center; padding: 2px 0; font-size: 11px; color: #fff;
+  background: #c62f31; border: var(--border-width) solid rgba(0, 0, 0, 0.1); border-radius: 4px 4px 0 0;
+}
+.ed-calendar strong {
+  align-self: stretch; text-align: center; padding: 2px 0; font-size: 14px;
+  background: var(--color-field); border: var(--border-width) solid #dfdfdf; border-top: 0;
+}
+.ed-pin { flex: none; width: 22px; height: auto; margin-inline: 5px; } /* Figma pin, centered under the date tile */
+
+/* Host view: Edit (outlined) and Delete (red) side by side under the title. */
+.ed-host-actions { display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: flex-start; }
+.ed-host-actions > .ed-delete-confirm { flex-basis: 100%; } /* the question gets the full width */
+.ed-host-actions > * { flex: 1 1 0; min-width: 0; }
+.ed-edit { background: var(--color-surface); }
+.ed-delete { background: var(--color-danger-strong); border-color: var(--color-outline); color: #fff; }
+.ed-delete:hover:not(:disabled) { background: color-mix(in srgb, var(--color-danger-strong), #000 15%); }
+.ed-delete img, .ed-edit img { display: block; flex: none; }
+.ed-delete .ui-button__label, .ed-edit .ui-button__label { display: inline-flex; align-items: center; gap: 8px; }
+/* Delete asks first, right where the button was. */
+.ed-delete-confirm {
+  display: flex; flex-direction: column; gap: var(--space-1); padding: 10px;
+  border: var(--border-width) solid var(--color-danger-strong); border-radius: var(--radius-card);
+  background: var(--color-field); font-size: 13px;
+}
+.ed-delete-confirm p { margin: 0; }
+.ed-delete-confirm__actions { display: flex; gap: var(--space-1); }
+.ed-delete-confirm__actions > * { flex: 1 1 0; min-width: 0; }
+
+/* RSVP card: the event's tint; Going is filled white, Interested outlined, and
+   your current choice is filled black (like the create page's chips). */
+.ed-rsvp { gap: 12px; padding: 12px; background: var(--page-tint); }
+.ed-rsvp .ui-button-group { gap: 12px; }
+.ed-rsvp .ui-button { flex: 1 1 0; min-width: 0; border-color: var(--color-ink); background: transparent; color: var(--color-ink); }
+.ed-rsvp .ed-btn-going { background: var(--color-field); }
+.ed-rsvp .ui-button:hover:not(:disabled) { background: color-mix(in srgb, var(--color-field) 60%, transparent); }
+.ed-rsvp .ui-button[aria-pressed="true"],
+.ed-rsvp .ui-button[aria-pressed="true"]:hover:not(:disabled) { background: var(--color-ink); color: var(--color-surface); }
+
 .ed-people-columns { display: flex; gap: var(--space-4); }
 .ed-people-columns > * { flex: 1 1 0; min-width: 0; }
+.ed-page .ui-people-list__items { gap: 10px; }
 
 /* ---------- Create event ---------- */
 /* Map failed to load: message + retry, centered in the map frame. */
 .location-card__error { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center; padding: var(--space-3); }
 
 /* The form's fieldset is the two-column grid; drop the default fieldset box. */
-.ce-form { border: 0; padding: 0; margin-inline: 0; margin-bottom: 0; min-width: 0; }
-.ce-actions { margin-top: var(--space-1); }
-.ce-actions .ui-button:first-child { min-width: min(320px, 100%); }
+.ce-form {
+  border: 0; padding: 0; margin-inline: 0; margin-bottom: 0; min-width: 0; gap: var(--space-4);
+  margin-top: var(--space-4);
+  /* Card and form side by side, centered as a pair (as in the Figma frame). */
+  grid-template-columns: minmax(0, 340px) minmax(0, 460px); justify-content: center;
+}
+
+/* Pages tinted by an event's activity type (create event, event details;
+   Figma "… selected" frames): the background fades from off-white into the
+   type's wash, and highlighted boxes take its tint. Add `tinted tinted--<type>`
+   (or `tinted--none`) to the page. The colors are registered so they fade
+   instead of snapping when the type changes. */
+@property --page-tint { syntax: '<color>'; inherits: true; initial-value: #efefed; }
+@property --page-wash { syntax: '<color>'; inherits: true; initial-value: #faf9f7; }
+:root:has(.tinted) {
+  --page-tint: var(--color-tile); --page-wash: var(--color-surface);
+  transition: --page-tint var(--motion-medium) var(--ease-out), --page-wash var(--motion-medium) var(--ease-out);
+}
+/* Create event before a type is picked: soft yellow (Figma "create event"). */
+:root:has(.ce-page.tinted--none) { --page-tint: var(--color-default-tint); --page-wash: var(--color-default-wash); }
+:root:has(.tinted--sports) { --page-tint: var(--color-sports-tint); --page-wash: var(--color-sports-wash); }
+:root:has(.tinted--experiences) { --page-tint: var(--color-experiences-tint); --page-wash: var(--color-experiences-wash); }
+:root:has(.tinted--nature) { --page-tint: var(--color-nature-tint); --page-wash: var(--color-nature-wash); }
+:root:has(.tinted--arts) { --page-tint: var(--color-arts-tint); --page-wash: var(--color-arts-wash); }
+body:has(.tinted) {
+  min-height: 100dvh;
+  background: linear-gradient(180deg, var(--color-surface) 23%, var(--page-wash) 99%) fixed;
+}
+
+/* Create event: the Post button is a deeper yellow until a type is picked,
+   then takes the type's tint. */
+@property --ce-post { syntax: '<color>'; inherits: true; initial-value: #f4e1bb; }
+.ce-page { --ce-post: var(--color-default-post); transition: --ce-post var(--motion-medium) var(--ease-out); }
+.ce-page:not(.tinted--none) { --ce-post: var(--page-tint); }
+
+/* Location card: tinted, with the place in an outlined box and the place-name
+   field above the search. */
+.ce-location { width: 340px; max-width: 100%; padding: 12px; background: var(--page-tint); gap: var(--space-2); }
+.ce-location .location-card__map { width: 100%; aspect-ratio: 383 / 354; border-radius: 0; }
+.ce-location .location-card__place {
+  gap: 12px; padding: 8px;
+  border: var(--border-width) solid var(--color-outline); border-radius: var(--radius-card);
+}
+
+/* Narrower than other wide pages, so the back link lines up with the card. */
+.ui-page-wide.ce-page { width: min(832px, calc(100vw - 2rem)); }
+/* Compact sizing for this page: tighter rows, slimmer controls, smaller title. */
+.ce-page .ui-title { font-size: 24px; }
+.ce-page .ui-stack { gap: 20px; }
+.ce-page .ui-field, .ce-page .ui-fieldset { gap: 6px; }
+.ce-page .ui-fieldset > legend { margin-bottom: 6px; }
+.ce-page .ui-input { padding: 6px 10px; font-size: 13px; }
+.ce-page .ui-textarea { min-height: 72px; }
+.ce-page .ui-label, .ce-page .ui-field__hint, .ce-page .ui-field__message { font-size: 13px; }
+.ce-page .ui-button { padding: 6px 12px; font-size: 13px; }
+.ce-location .location-card__place { font-size: 13px; }
+.ce-location .location-card__place .ui-info-row__text { gap: 4px; }
+.ce-location .location-card__pin { flex: none; width: 22px; height: auto; } /* Figma pin, 32×42 at the page's compact scale */
+
+/* Date, start and end side by side. */
+.ce-when { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+
+/* Activity chips: outlined pills; the chosen one is filled black and bold. */
+.ce-chips .ui-button-group { gap: 6px; }
+.ce-chips .ui-button {
+  padding: 4px 10px; border-radius: 48px; border-color: var(--color-ink);
+  background: transparent; font-weight: var(--weight-regular);
+}
+.ce-chips .ui-button[aria-pressed="true"] {
+  background: var(--color-ink); color: var(--color-surface); font-weight: var(--weight-bold);
+}
+
+/* Post (tinted) and Cancel (outline), sharing the row equally. */
+.ce-actions { margin-top: 4px; gap: 12px; }
+.ce-actions .ui-button { flex: 1 1 0; }
+.ce-actions .ce-post { background: var(--ce-post); border-color: var(--color-ink); }
+.ce-actions .ce-post:hover:not(:disabled) { background: color-mix(in srgb, var(--ce-post), #000 8%); }
+.ce-actions .ce-cancel { background: transparent; border-color: var(--color-outline); }
+/* Edit event: Delete sits full width under Save and Cancel. */
+.ce-footer { display: flex; flex-direction: column; gap: 12px; }
+.ce-footer .ed-delete { width: 100%; }
+.ce-page .ed-delete-confirm .ui-button { padding: 6px 12px; font-size: 13px; }
 
 @media (max-width: 960px) {
   .location-card__map { width: 100%; }
-  .ed-btn-going, .ce-actions .ui-button:first-child { min-width: 0; }
+  .ce-location { width: 100%; }
+  .ce-form { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .ce-when { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---------- /design reference page ---------- */
@@ -126,55 +332,131 @@ a { color: inherit; text-decoration: none; }
 .ed-signin-link { color: var(--color-ink); font-weight: var(--weight-semibold); text-decoration: underline; }
 
 /* ---------- My events ---------- */
-.me-page { max-width: var(--column-main); margin-inline: auto; }
-.me-group { font-size: 20px; }
-.me-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.me-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.me-row__link { flex: 1 1 auto; min-width: 0; color: inherit; text-decoration: none; }
-.me-hint { margin: 0; font-size: 13px; }
-.me-row { transition: border-color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out), transform var(--motion-fast) var(--ease-out); }
-.me-row:hover { border-color: var(--color-ink); box-shadow: var(--shadow-raised); transform: translateY(-2px); }
-.me-row--interested { border-style: dashed; }
-.me-status {
-  flex: none; font-size: 12px; font-weight: var(--weight-semibold); line-height: 1; white-space: nowrap;
-  padding: 5px 10px; border-radius: 999px; border: var(--border-width) solid var(--color-ink);
+/* Two panels side by side, styled like the board's results panel and sharing
+   its event cards (components/EventCard.jsx). */
+.ui-page-wide.me-page { width: min(940px, calc(100vw - 2rem)); display: flex; flex-direction: column; gap: var(--space-3); }
+.me-page .ui-title { font-size: 24px; }
+.me-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.me-panel {
+  display: flex; flex-direction: column; gap: 12px; padding: 12px;
+  background: var(--color-surface); border: var(--border-width) solid var(--color-outline);
+  border-radius: var(--radius-card);
 }
-.me-status--going { background: var(--color-ink); color: var(--color-ink-inverse); }
-.me-status--interested { background: var(--color-field); color: var(--color-ink); border-style: dashed; }
-@media (prefers-reduced-motion: reduce) { .me-row:hover { transform: none; } }
+.me-panel h2 { margin: 0; font-size: 20px; font-weight: var(--weight-semibold); line-height: normal; }
+.me-list { display: flex; flex-direction: column; gap: 10px; }
+.me-list + .me-list { margin-top: 12px; } /* extra room between Upcoming and Past */
+.me-list h3 { margin: 0; font-size: 13px; font-weight: var(--weight-semibold); }
+.me-list p { margin: 0; }
+.me-list ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+@media (max-width: 760px) { .me-panels { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- Event details ---------- */
 .ed-ended { margin: 0; }
 
 /* ---------- Event board ---------- */
-.event-board { display: flex; flex-direction: column; gap: var(--space-3); }
-.event-board h2 { margin: var(--space-2) 0 0; font-size: 20px; }
-.event-board-map {
-  position: relative;
-  overflow: hidden;
-  border: var(--border-width) solid var(--color-outline);
-  border-radius: var(--radius-control);
-}
-.event-board-map-canvas { height: clamp(300px, 55vh, 520px); }
-.event-board-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
-.event-board-row { display: block; color: inherit; text-decoration: none; border-radius: var(--radius-card); }
+/* The board fills the window under the navbar: the map is the page, with the
+   search bar, chips and results panel floating on it (Figma "search results"). */
+body:has(.board) #root { display: flex; flex-direction: column; height: 100dvh; }
+body:has(.board) main.container { flex: 1; min-height: 0; width: 100%; max-width: none; padding: 0; }
+body:has(.board) .page-enter { height: 100%; }
 
-/* Map pins: black teardrops that grow on hover, when picked, or when their list row is hovered. */
-.map-pin {
-  width: 22px; height: 22px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg) translate(3px, -3px);
-  background: var(--color-ink); border: 2px solid var(--color-ink-inverse); box-shadow: var(--shadow-raised);
-  cursor: pointer; transition: transform var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out);
+.board { --board-inset: var(--space-3); --board-top: var(--space-2); --board-panel: 360px; position: relative; height: 100%; overflow: hidden; font-size: var(--text-sm); }
+.event-board-map { position: absolute; inset: 0; }
+.event-board-map-canvas { height: 100%; background: var(--color-hover); }
+.event-board-map-status {
+  position: absolute; inset: 0; margin: 0; display: grid; place-items: center;
+  padding-left: calc(var(--board-panel) + var(--board-inset)); pointer-events: none;
 }
-.map-pin:hover, .map-pin--highlight { transform: rotate(-45deg) translate(3px, -3px) scale(1.25); }
-.map-pin--selected { transform: rotate(-45deg) translate(3px, -3px) scale(1.4); background: var(--color-danger); }
+
+.board-toolbar {
+  position: absolute; top: var(--board-top); left: var(--board-inset); right: var(--board-inset);
+  display: flex; align-items: center; gap: 12px; pointer-events: none;
+}
+.board-toolbar > * { pointer-events: auto; }
+.board-search {
+  flex: none; width: var(--board-panel); display: flex; align-items: center; gap: 10px;
+  padding: 6px 12px; background: var(--color-field);
+  border: var(--border-width) solid var(--color-outline); border-radius: var(--radius-control);
+  font-size: var(--text-sm); cursor: text;
+}
+.board-search:focus-within { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+.board-search img { flex: none; }
+.board-search input {
+  flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent;
+  font: inherit; line-height: normal; color: var(--color-ink);
+}
+.board-search input::placeholder { color: var(--color-hint); opacity: 1; }
+
+.board-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.board-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 12px 3px 8px; border: 2px solid var(--activity); border-radius: var(--radius-chip);
+  background: var(--color-surface); color: var(--activity); box-shadow: var(--shadow-float);
+  font: inherit; font-size: var(--text-sm); font-weight: var(--weight-semibold); line-height: normal; cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out),
+    transform var(--motion-fast) var(--ease-out);
+}
+.board-chip[aria-pressed="true"] { background: var(--activity); color: var(--color-surface); }
+.board-chip:hover { transform: translateY(-1px); }
+.board-chip:active { transform: scale(0.97); }
+.board-chip:focus-visible { outline: 2px solid var(--activity); outline-offset: 3px; }
+
+.board-results {
+  position: absolute; top: calc(var(--board-top) + 39px); /* 8px under the search bar */ bottom: var(--board-inset); left: var(--board-inset);
+  width: var(--board-panel); display: flex; flex-direction: column; gap: 12px; padding: 12px;
+  background: var(--color-surface); border: var(--border-width) solid var(--color-outline);
+  border-radius: var(--radius-card); box-shadow: var(--shadow-panel);
+}
+.board-results h2 { margin: 0; font-size: 20px; font-weight: var(--weight-semibold); line-height: normal; }
+.board-results p { margin: 0; }
+/* Scrolls inside the panel; the padding leaves room for the cards' hover lift. */
+.board-results__list {
+  list-style: none; flex: 1; min-height: 0; overflow-y: auto;
+  margin: -4px; padding: 4px; display: flex; flex-direction: column; gap: 10px;
+}
+.event-board-row { display: block; color: inherit; text-decoration: none; border-radius: var(--radius-card); }
+.board-card { flex-direction: row; align-items: center; gap: var(--space-2); padding: 12px; background: var(--color-field); }
+.board-card__type {
+  flex: none; width: 36px; height: 36px; display: grid; place-items: center;
+  border-radius: 4px; background: var(--activity-soft);
+}
+.board-card__text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.board-card__text p { overflow-wrap: anywhere; }
+.board-card__title { font-weight: var(--weight-semibold); }
+.board-card__rsvps { display: flex; align-items: center; gap: var(--space-1); }
+
+/* Pin clicked on the map: bottom right, clear of the results panel. */
+.board .map-detail { left: auto; right: var(--board-inset); bottom: var(--board-inset); }
+
+/* Narrow screens: stack the toolbar, a shorter map, then the results. */
+@media (max-width: 899px) {
+  body:has(.board) #root { height: auto; }
+  .board { --board-inset: var(--space-2); height: auto; overflow: visible; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2); }
+  .board-toolbar { position: static; flex-wrap: wrap; order: 1; }
+  .board-search { width: 100%; }
+  .event-board-map {
+    position: relative; inset: auto; order: 2; height: 55vh; overflow: hidden;
+    border: var(--border-width) solid var(--color-outline); border-radius: var(--radius-card);
+  }
+  .event-board-map-status { padding-left: 0; }
+  .board-results { position: static; order: 3; width: auto; box-shadow: none; }
+  .board-results__list { overflow: visible; }
+  .board .map-detail { left: var(--board-inset); }
+}
+
+/* Map pins: the Figma event marker in the event's activity color, growing on
+   hover, when picked, or when its result card is hovered. */
+.map-marker {
+  position: relative; width: 32px; height: 42px; cursor: pointer;
+  transform-origin: 50% 100%; transition: transform var(--motion-fast) var(--ease-out);
+}
+.map-marker__pin { position: absolute; inset: 0; display: block; width: 32px; height: 42px; }
+.map-marker__circle, .map-marker__icon { position: absolute; left: 4px; top: 4px; display: block; width: 24px; height: 24px; }
+.map-marker:hover, .map-marker--highlight { transform: scale(1.15); }
+.map-marker--selected { transform: scale(1.3); }
 .map-tooltip { display: flex; flex-direction: column; gap: 2px; font-family: var(--font-sans); font-size: 13px; color: var(--color-ink); padding: 2px 4px; }
 .map-tooltip strong { font-size: 14px; }
 
-.map-hint {
-  position: absolute; left: 50%; bottom: var(--space-2); transform: translateX(-50%); margin: 0;
-  font-size: 12px; padding: 6px 12px; border-radius: 999px; white-space: nowrap;
-  background: rgba(255, 255, 255, 0.92); box-shadow: var(--shadow-raised); pointer-events: none;
-}
 .map-detail {
   position: absolute; left: var(--space-2); bottom: var(--space-2); width: min(340px, calc(100% - 2 * var(--space-2)));
   background: var(--color-field); border: var(--border-width) solid var(--color-ink); border-radius: var(--radius-card);
@@ -202,82 +484,83 @@ a { color: inherit; text-decoration: none; }
 .map-chip--dark { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-ink-inverse); }
 .map-chip--full { border-color: var(--color-danger); color: var(--color-danger); }
 @media (prefers-reduced-motion: reduce) {
-  .map-pin:hover, .map-pin--highlight, .map-pin--selected { transform: rotate(-45deg) translate(3px, -3px); }
+  .map-marker:hover, .map-marker--highlight, .map-marker--selected { transform: none; }
 }
 
 /* ---------- Landing page ---------- */
-.landing { max-width: var(--page-wide); margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-6); padding-bottom: var(--space-5); }
-.landing-hero {
-  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: var(--space-6);
-  align-items: center; padding-top: var(--space-4);
+/* Off-white fading into soft yellow, like the sign in page and default
+   create event. My events uses it too. */
+body:has(.landing),
+body:has(.me-page) {
+  min-height: 100dvh;
+  background: linear-gradient(180deg, var(--color-surface) 23%, var(--color-default-wash) 99%) fixed;
 }
-.landing-hero__text { display: flex; flex-direction: column; gap: var(--space-3); }
-.landing-eyebrow { margin: 0; font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--color-muted); }
+/* Same look as the rest of the app: activity colors and icons, the board's
+   pins and result cards, outlined panels, and the compact type scale. */
+.landing { width: min(940px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-5); padding-bottom: var(--space-4); }
+.landing-hero {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-5);
+  align-items: center; padding-top: var(--space-3);
+}
+.landing-hero__text { display: flex; flex-direction: column; gap: var(--space-2); }
+.landing-eyebrow { margin: 0; font-size: 13px; font-weight: var(--weight-semibold); color: var(--color-muted); }
 .landing-title {
-  margin: 0; font-size: clamp(36px, 5vw, 52px); line-height: 1.05; font-weight: var(--weight-bold);
+  margin: 0; font-size: clamp(30px, 4vw, 40px); line-height: 1.08; font-weight: var(--weight-bold);
   letter-spacing: -0.02em; text-wrap: balance;
 }
-.landing-lead { font-size: 17px; max-width: 34em; margin: 0; }
+.landing-lead { font-size: 15px; line-height: 1.5; max-width: 34em; margin: 0; }
+.landing-hero .ui-button-group { margin-top: var(--space-1); }
 
-.landing-picture { position: relative; display: flex; flex-direction: column; gap: var(--space-2); }
+/* Map and example cards in one panel, like the board's results. */
+.landing-picture {
+  display: flex; flex-direction: column; gap: 10px; padding: 12px;
+  background: var(--color-surface); border: var(--border-width) solid var(--color-outline);
+  border-radius: var(--radius-card); box-shadow: var(--shadow-panel);
+}
 .landing-map {
-  position: relative; height: 200px; overflow: hidden;
+  position: relative; height: 170px; overflow: hidden;
   border: var(--border-width) solid var(--color-outline); border-radius: var(--radius-card);
 }
 .landing-map svg { width: 100%; height: 100%; display: block; }
-.landing-pin {
-  position: absolute; width: 18px; height: 18px; border-radius: 50% 50% 50% 0;
-  background: var(--color-ink); transform: rotate(-45deg); box-shadow: var(--shadow-raised);
-  animation: landing-drop 500ms var(--ease-out) both;
-}
-.landing-pin::after { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: var(--color-ink-inverse); }
-.landing-pin--1 { left: 28%; top: 38%; }
-.landing-pin--2 { left: 58%; top: 22%; animation-delay: 120ms; }
-.landing-pin--3 { left: 76%; top: 58%; animation-delay: 240ms; }
-@keyframes landing-drop { from { opacity: 0; transform: translateY(-14px) rotate(-45deg); } }
+.landing-pin { position: absolute; animation: landing-drop 500ms var(--ease-out) both; }
+@keyframes landing-drop { from { opacity: 0; translate: 0 -14px; } }
 
-.landing-examples { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
-.landing-example {
-  flex-direction: row; align-items: center; justify-content: space-between; gap: var(--space-2);
-  animation: page-enter var(--motion-medium) var(--ease-out) both;
-}
-.landing-example .ui-info-row { min-width: 0; }
-.landing-chip {
-  flex: none; font-size: 12px; font-weight: var(--weight-semibold); white-space: nowrap;
-  padding: 4px 10px; border-radius: 999px; background: var(--color-ink); color: var(--color-ink-inverse);
-}
+.landing-examples { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.landing-examples > li { animation: page-enter var(--motion-medium) var(--ease-out) both; }
+.landing-examples p { margin: 0; }
 .landing-caption { margin: 0; font-size: 12px; color: var(--color-muted); text-align: right; }
 
-.landing-section { display: flex; flex-direction: column; gap: var(--space-3); }
+.landing-section { display: flex; flex-direction: column; gap: 12px; }
 .landing-section__title { font-size: 20px; }
-.landing-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
-.landing-step { gap: var(--space-1); padding: var(--space-3); }
-.landing-step h3 { margin: 0; font-size: 18px; }
+.landing-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.landing-step { gap: 6px; padding: 12px; font-size: 13px; }
+.landing-step h3 { margin: 0; font-size: 16px; }
+.landing-step .ui-body { font-size: 13px; line-height: 1.5; }
 .landing-step__num {
-  width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
-  background: var(--color-ink); color: var(--color-ink-inverse); font-weight: var(--weight-bold); margin-bottom: var(--space-1);
+  width: 28px; height: 28px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--activity-soft); color: var(--activity); font-weight: var(--weight-bold); margin-bottom: 4px;
 }
-.landing-features { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
-.landing-feature { border-top: 2px solid var(--color-ink); padding-top: var(--space-2); display: flex; flex-direction: column; gap: 4px; }
-.landing-feature h3 { margin: 0; font-size: 16px; }
+.landing-features { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+.landing-feature { border-top: 3px solid var(--activity); padding-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+.landing-feature h3 { margin: 0; font-size: 14px; }
+.landing-feature .ui-body { font-size: 13px; line-height: 1.5; }
 
+/* Closing call to action: the four activity tints, outlined like the RSVP card. */
 .landing-cta {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap;
-  background: var(--color-ink); color: var(--color-ink-inverse); border-radius: var(--radius-card);
-  padding: var(--space-5) var(--space-5);
+  padding: var(--space-4); border: var(--border-width) solid var(--color-outline); border-radius: var(--radius-card);
+  background: linear-gradient(100deg, var(--color-sports-tint), var(--color-experiences-tint) 38%,
+    var(--color-nature-tint) 68%, var(--color-arts-tint));
 }
-.landing-cta h2 { margin: 0; font-size: 26px; line-height: 1.2; max-width: 22em; text-wrap: balance; }
-.landing-cta .ui-button--primary { background: var(--color-ink-inverse); color: var(--color-ink); border-color: var(--color-ink-inverse); }
-.landing-cta .ui-button--primary:hover:not(:disabled) { background: var(--color-hover); }
+.landing-cta h2 { margin: 0; font-size: 22px; line-height: 1.2; max-width: 22em; text-wrap: balance; }
 .landing-footer { font-size: 12px; color: var(--color-muted); text-align: center; }
 
 @media (max-width: 860px) {
   .landing-hero { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding-top: 0; }
   .landing-steps { grid-template-columns: minmax(0, 1fr); }
   .landing-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .landing-cta { padding: var(--space-4) var(--space-3); }
+  .landing-cta { padding: var(--space-3); }
 }
 @media (max-width: 480px) {
   .landing-features { grid-template-columns: minmax(0, 1fr); }
-  .landing-example .ui-info-row > div:last-child { font-size: 13px; }
 }

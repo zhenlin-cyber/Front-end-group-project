@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { DEFAULT_CENTER, hasMapsKey, importMapsLibrary } from '../lib/googleMaps'
 import { Button, Field, Input } from './ui'
 import LocationCard from './LocationCard'
+import locationPin from '../assets/board/location-pin.svg'
 
 const distanceFormat = new Intl.NumberFormat('en-US', {
   style: 'unit',
@@ -24,7 +25,8 @@ function distanceInMiles(from, to) {
 // Calls onChange({ lat, lng, address, placeName }) whenever the pin moves.
 // placeName comes from the Places result, or is empty for a dropped pin.
 // While `disabled`, the map ignores clicks and the pin can't be dragged.
-export default function LocationPicker({ value, onChange, error, disabled = false }) {
+// `children` (e.g. a place-name field) render between the place info and the search.
+export default function LocationPicker({ value, onChange, error, disabled = false, className = '', children }) {
   const canvasRef = useRef(null)
   const mapRef = useRef(null)
   const markerRef = useRef(null)
@@ -37,8 +39,11 @@ export default function LocationPicker({ value, onChange, error, disabled = fals
   const [matches, setMatches] = useState([])
   const [searchError, setSearchError] = useState('')
 
+  // The pin the map starts with (an existing event's, when editing).
+  const valueRef = useRef(value)
   useEffect(() => {
     onChangeRef.current = onChange
+    valueRef.current = value
   })
 
   // Every click, drag or search is a new selection. Geocoding is async, so a
@@ -102,6 +107,14 @@ export default function LocationPicker({ value, onChange, error, disabled = fals
           clickableIcons: false,
         })
         const marker = new Marker({ map, visible: false, draggable: true })
+        const start = valueRef.current
+        if (start.lat != null && start.lng != null) {
+          const position = { lat: start.lat, lng: start.lng }
+          marker.setPosition(position)
+          marker.setVisible(true)
+          map.setCenter(position)
+          map.setZoom(16)
+        }
         mapRef.current = map
         markerRef.current = marker
         geocoderRef.current = new Geocoder()
@@ -205,16 +218,19 @@ export default function LocationPicker({ value, onChange, error, disabled = fals
 
   return (
     <LocationCard
+      className={className}
       map={map}
+      leading={<img src={locationPin} alt="" width="32" height="42" className="location-card__pin" />}
       title={value.locationName || (value.lat != null ? 'Pinned location' : 'No location yet')}
       subtitle={value.address || 'Search below or click the map to drop a pin.'}
     >
+      {children}
       <Field label="Find a place" htmlFor="location-search" error={searchError || error}>
         <div className="location-search">
           <Input
             id="location-search"
             type="search"
-            placeholder="e.g. Berkeley Bowl or 2020 Oregon St"
+            placeholder="Search for a place or address"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value)

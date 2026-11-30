@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore'
 import { db } from '../firebase'
 import { useAuth } from '../context/authContext'
@@ -13,7 +13,6 @@ import {
   Button,
   ButtonGroup,
   Card,
-  DateTile,
   InfoRow,
   Label,
   PeopleList,
@@ -22,9 +21,13 @@ import {
   Stack,
   Title,
 } from '../components/ui'
-import LocationCard from '../components/LocationCard'
+import DeleteEventButton from '../components/DeleteEventButton'
+import { clearUserStats } from '../lib/badges'
+import locationPin from '../assets/board/location-pin.svg'
+import editIcon from '../assets/board/edit.svg'
 
-// "3-5 PM", "11 AM-1 PM", "6:30-8 PM"
+// "3-5 PM", "11 AM-1 PM", "6:30-8 PM". Shown under the start date, so an
+// event ending on a later day says so: "10 PM-1 AM, ends Sun, Dec 6".
 function formatTimeRange(start, end) {
   const part = (d) => {
     const h = d.getHours() % 12 || 12
@@ -33,6 +36,10 @@ function formatTimeRange(start, end) {
   }
   const meridiem = (d) => (d.getHours() < 12 ? 'AM' : 'PM')
   if (!end) return `${part(start)} ${meridiem(start)}`
+  if (end.toDateString() !== start.toDateString()) {
+    const endDay = end.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
+    return `${part(start)} ${meridiem(start)}-${part(end)} ${meridiem(end)}, ends ${endDay}`
+  }
   if (meridiem(start) === meridiem(end)) return `${part(start)}-${part(end)} ${meridiem(end)}`
   return `${part(start)} ${meridiem(start)}-${part(end)} ${meridiem(end)}`
 }
@@ -48,16 +55,19 @@ const toPerson = (r) => ({
   photoURL: text(r.photoURL) || null,
 })
 
-// Event page (/events/:eventId): map and place, date and time, description,
-// host, and Going / Interested RSVPs. Everything on it updates live.
+// Event page (/events/:eventId), from the Figma "event details" frame: date
+// and time, place, RSVP, description, host, and Going / Interested lists, in
+// one column tinted by the event's activity type. Everything updates live.
 export default function EventDetails() {
   const { eventId } = useParams() // which event, from the URL
   const { user } = useAuth()
+  const navigate = useNavigate()
   const [eventResult, setEventResult] = useState({ eventId: null, status: 'loading' })
   const [rsvpResult, setRsvps] = useState({ eventId: null, list: [] })
   const [host, setHost] = useState(null)
   const [saving, setSaving] = useState(null) // the status being saved, for the button's spinner
   const [rsvpError, setRsvpError] = useState('')
+  const [deleting, setDeleting] = useState(false)
 
   // Live listener on this one event (title, time, capacity, going count).
   useEffect(() => {
@@ -129,14 +139,14 @@ export default function EventDetails() {
   const isFull = capacity != null && goingCount >= capacity && myStatus !== GOING
   const hostProfile = host?.uid === hostId ? host : null
 
-  // Clicking Going or Interested. Clicking your current choice again removes
-  // your RSVP. setRsvp saves the RSVP and the event's going count together
+  // Clicking Going or Interested. Clicking your current choice again (or
+  // passing null) removes your RSVP. setRsvp saves the RSVP and the event's going count together
   // (a Firestore transaction), so two people can't both take the last spot.
   const choose = async (next) => {
-    setSaving(next)
+    setSaving(next ?? 'remove')
     setRsvpError('')
     try {
-      if (myStatus === next) await removeRsvp(eventId, user.uid)
+      if (myStatus === next || next === null) await removeRsvp(eventId, user.uid)
       else await setRsvp(eventId, user, next)
     } catch (err) {
       if (err instanceof EventEndedError) {
@@ -152,13 +162,8 @@ export default function EventDetails() {
     }
   }
 
-  const mapSrc =
-    event.lat != null && event.lng != null
-      ? `https://maps.google.com/maps?q=${event.lat},${event.lng}&z=15&output=embed`
-      : null
-
   return (
-    <div className="ui-page-wide">
+    <div className={`ui-page-wide ed-page tinted tinted--${event.activityType || 'none'}`}>
       {/* Past events are reached from My Events; the board only shows current ones. */}
       {ended && user ? (
         <BackLink to="/my-events">Back to my events</BackLink>
@@ -166,118 +171,152 @@ export default function EventDetails() {
         <BackLink to="/board">Back to event map</BackLink>
       )}
 
-      <div className="ui-split">
-        <LocationCard
-          map={
-            mapSrc ? (
-              <iframe title={`Map of ${event.locationName || 'event location'}`} src={mapSrc} loading="lazy" />
-            ) : (
-              <span className="muted">No location set</span>
-            )
-          }
+      <Stack>
+        <Title>{event.title}</Title>
+
+        {/* Host view (Figma "event details (host view)"): Edit and Delete in
+            place of the RSVP card, until the event ends. */}
+        {isHost && !ended && (
+          <div className="ed-host-actions">
+            <Button to={`/events/${encodeURIComponent(eventId)}/edit`} className="ed-edit" disabled={deleting}>
+              <img src={editIcon} alt="" width="18" height="18" />
+              Edit event
+            </Button>
+            <DeleteEventButton
+              event={event}
+              onBusy={setDeleting}
+              onDeleted={() => {
+                clearUserStats(user.uid) // hosted count changed
+                navigate('/my-events', { replace: true })
+              }}
+            />
+          </div>
+        )}
+
+        {startsAt && (
+          <InfoRow
+            leading={
+              <div className="ed-calendar" aria-hidden="true">
+                <span>{startsAt.toLocaleDateString(undefined, { month: 'short' }).toUpperCase()}</span>
+                <strong>{startsAt.getDate()}</strong>
+              </div>
+            }
+            title={startsAt.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
+            subtitle={formatTimeRange(startsAt, endsAt)}
+          />
+        )}
+
+        <InfoRow
+          leading={<img src={locationPin} alt="" width="32" height="42" className="ed-pin" />}
           title={event.locationName || 'Location TBD'}
           subtitle={event.address}
         />
 
-        <Stack>
-          <Title>{event.title}</Title>
+        {/* A host's RSVP from before hosts were barred from RSVPing still sits
+            in the lists (and the going count if "going"), so let them remove
+            it. They can't make a new one. */}
+        {isHost && mine && !ended && (
+          <Card as="section" className="ed-rsvp">
+            <Label>Your RSVP</Label>
+            <Body>
+              You're listed as {myStatus === GOING ? 'going to' : 'interested in'} your own event.
+              Hosts don't need to RSVP, so you can remove it.
+            </Body>
+            <ButtonGroup fill>
+              <Button disabled={Boolean(saving)} loading={saving === 'remove'} onClick={() => choose(null)}>
+                Remove my RSVP
+              </Button>
+            </ButtonGroup>
+            {rsvpError && <p className="error">{rsvpError}</p>}
+          </Card>
+        )}
 
-          {startsAt && (
-            <InfoRow
-              leading={<DateTile date={startsAt} />}
-              title={startsAt.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
-              subtitle={formatTimeRange(startsAt, endsAt)}
-            />
-          )}
-
-          {/* Past events: RSVPs are closed, so the host gets no RSVP card and
-              everyone else just sees what they'd said. */}
-          {!(ended && isHost) && (
-            <Card as="section">
-              <Label>RSVP</Label>
-              {ended ? (
-                <Body className="ed-ended">
-                  {myStatus === GOING
-                    ? 'You marked yourself as going.'
-                    : myStatus === INTERESTED
-                      ? 'You marked yourself as interested.'
-                      : user
-                        ? "You didn't RSVP to this event."
-                        : 'This event has ended.'}
-                </Body>
-              ) : user ? (
-                <>
-                  <Person
-                    name={user.email ? `${user.displayName}, ${user.email}` : user.displayName}
-                    photoURL={user.photoURL}
-                  />
-                  <ButtonGroup fill>
-                    <Button
-                      variant={myStatus !== INTERESTED ? 'primary' : 'secondary'}
-                      className="ed-btn-going"
-                      aria-pressed={myStatus === GOING}
-                      disabled={Boolean(saving) || isFull}
-                      loading={saving === GOING}
-                      onClick={() => choose(GOING)}
-                    >
-                      {myStatus === GOING ? "You're going ✓" : isFull ? 'Full' : 'Going'}
-                    </Button>
-                    <Button
-                      variant={myStatus === INTERESTED ? 'primary' : 'secondary'}
-                      aria-pressed={myStatus === INTERESTED}
-                      disabled={Boolean(saving)}
-                      loading={saving === INTERESTED}
-                      onClick={() => choose(INTERESTED)}
-                    >
-                      {myStatus === INTERESTED ? 'Interested ✓' : 'Interested'}
-                    </Button>
-                  </ButtonGroup>
-                  {rsvpError && <p className="error">{rsvpError}</p>}
-                </>
-              ) : (
+        {/* Hosts can't RSVP to their own event, so they get Edit and Delete
+            above instead. On past events RSVPs are closed, so everyone else
+            just sees what they'd said. */}
+        {!isHost && (
+          <Card as="section" className="ed-rsvp">
+            <Label>RSVP</Label>
+            {ended ? (
+              <Body className="ed-ended">
+                {myStatus === GOING
+                  ? 'You marked yourself as going.'
+                  : myStatus === INTERESTED
+                    ? 'You marked yourself as interested.'
+                    : user
+                      ? "You didn't RSVP to this event."
+                      : 'This event has ended.'}
+              </Body>
+            ) : user ? (
+              <>
+                <Person
+                  name={user.email ? `${user.displayName}, ${user.email}` : user.displayName}
+                  photoURL={user.photoURL}
+                />
                 <ButtonGroup fill>
-                  <Button to="/login" state={{ from: { pathname: `/events/${eventId}` } }} variant="primary">
-                    Sign in to RSVP
+                  <Button
+                    className="ed-btn-going"
+                    aria-pressed={myStatus === GOING}
+                    disabled={Boolean(saving) || isFull}
+                    loading={saving === GOING}
+                    onClick={() => choose(GOING)}
+                  >
+                    {myStatus === GOING ? "You're going ✓" : isFull ? 'Full' : 'Going'}
+                  </Button>
+                  <Button
+                    aria-pressed={myStatus === INTERESTED}
+                    disabled={Boolean(saving)}
+                    loading={saving === INTERESTED}
+                    onClick={() => choose(INTERESTED)}
+                  >
+                    {myStatus === INTERESTED ? 'Interested ✓' : 'Interested'}
                   </Button>
                 </ButtonGroup>
-              )}
-            </Card>
-          )}
+                {rsvpError && <p className="error">{rsvpError}</p>}
+              </>
+            ) : (
+              <ButtonGroup fill>
+                <Button to="/login" state={{ from: { pathname: `/events/${eventId}` } }} variant="primary">
+                  Sign in to RSVP
+                </Button>
+              </ButtonGroup>
+            )}
+          </Card>
+        )}
 
-          {event.description && (
-            <Section title="Description">
-              <Body>{event.description}</Body>
-            </Section>
-          )}
-
-          <Section title="Host(s)">
-            <Person
-              uid={event.hostId}
-              name={hostProfile?.displayName || 'Host'}
-              photoURL={hostProfile?.photoURL}
-            />
+        {event.description && (
+          <Section title="Description">
+            <Body>{event.description}</Body>
           </Section>
+        )}
 
-          {user ? (
-            <div className="ed-people-columns">
-              <PeopleList
-                title={capacity != null ? `Going (${going.length}/${capacity})` : `Going (${going.length})`}
-                people={going.map(toPerson)}
-              />
-              <PeopleList title={`Interested (${interested.length})`} people={interested.map(toPerson)} />
-            </div>
-          ) : (
-            <Section title={capacity != null ? `Going (${goingCount}/${capacity})` : `Going (${goingCount})`}>
-              <Body className="muted">
-                <Link to="/login" state={{ from: { pathname: `/events/${eventId}` } }} className="ed-signin-link">
-                  Sign in
-                </Link>{' '}
-                to see who's going.
-              </Body>
-            </Section>
-          )}
-        </Stack>
-      </div>
+        <Section title="Host(s)">
+          <Person
+            uid={event.hostId}
+            name={hostProfile?.displayName || 'Host'}
+            photoURL={hostProfile?.photoURL}
+          />
+        </Section>
+
+        {user ? (
+          <div className="ed-people-columns">
+            <PeopleList
+              title={capacity != null ? `Going (${going.length}/${capacity})` : `Going (${going.length})`}
+              people={going.map(toPerson)}
+            />
+            <PeopleList title={`Interested (${interested.length})`} people={interested.map(toPerson)} />
+          </div>
+        ) : (
+          <Section title={capacity != null ? `Going (${goingCount}/${capacity})` : `Going (${goingCount})`}>
+            <Body className="muted">
+              <Link to="/login" state={{ from: { pathname: `/events/${eventId}` } }} className="ed-signin-link">
+                Sign in
+              </Link>{' '}
+              to see who's going.
+            </Body>
+          </Section>
+        )}
+      </Stack>
     </div>
   )
 }

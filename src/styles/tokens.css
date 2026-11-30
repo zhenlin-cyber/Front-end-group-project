@@ -12,12 +12,37 @@
   --color-danger: #c92a2a;        /* validation errors */
   --color-muted: #6b6b70;         /* hints, empty states */
 
+  /* Activity types (board chips, pins and result tiles; from the Figma board) */
+  --color-sports: #1a41f0;
+  --color-experiences: #8a38f5;
+  --color-nature: #206611;
+  --color-arts: #c34d29;
+  /* Create event page, tinted by the chosen activity (Figma "create event (… selected)") */
+  /* Soft yellow the page fades into when no activity color applies (Figma sign in page) */
+  --color-default-wash: #fef0d4;
+  /* Create event before a type is picked (Figma "create event"): card and Post button */
+  --color-default-tint: #f8ecd4;
+  --color-default-post: #f4e1bb;
+  --color-sports-tint: #cbdef7;       --color-sports-wash: #d1dcea;
+  --color-experiences-tint: #e9e0f4;  --color-experiences-wash: #efe9f6;
+  --color-nature-tint: #d9f5be;       --color-nature-wash: #e9ffd4;
+  --color-arts-tint: #fcd9cf;         --color-arts-wash: #ffe1d8;
+  /* Soft fills behind activity icons in board results (pin colors at 20%) */
+  --color-sports-soft: rgba(60, 85, 196, 0.2);
+  --color-experiences-soft: rgba(153, 81, 247, 0.2);
+  --color-nature-soft: rgba(32, 102, 17, 0.2);
+  --color-arts-soft: rgba(206, 98, 65, 0.2);
+  --color-danger-strong: #9a2022;  /* Delete event button (Figma) */
+  --color-hint: #606060;
+  --color-tile: #efefed;          /* stat tiles in the profile menu */          /* placeholder text in the board search */
+
   /* Type */
   --font-sans: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --text-sm: 14px;     /* body, labels, buttons */
-  --text-title: 32px;  /* page title */
+  --text-title: 28px;  /* page title */
   --leading-body: 1.5;
   --weight-regular: 400;
+  --weight-medium: 500;
   --weight-semibold: 600;
   --weight-bold: 700;
 
@@ -25,6 +50,7 @@
   --radius-card: 8px;
   --radius-control: 8px;
   --radius-media: 49px;
+  --radius-chip: 24px;
   --border-width: 1px;
 
   /* Spacing — 8px scale from the Figma spacing guidelines */
@@ -40,6 +66,8 @@
   --color-hover: #f1f0ed;         /* secondary button / row hover fill */
   --color-ink-hover: #2b2b2b;     /* primary button hover fill */
   --shadow-raised: 0 4px 12px rgba(0, 0, 0, 0.12);
+  --shadow-float: 0 4px 2px rgba(0, 0, 0, 0.25);  /* controls floating over the board map */
+  --shadow-panel: 0 4px 4px rgba(0, 0, 0, 0.25);  /* the board's results panel */
   --motion-fast: 150ms;
   --motion-medium: 250ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);

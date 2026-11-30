@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/authContext'
-import { Body, Button, Card, Title } from '../components/ui'
+import { Body, Button, Title } from '../components/ui'
+import mapArt from '../assets/signin/map-art.png'
 
-// Sign-in page (/login). One button opens Google's sign-in popup through Firebase.
+// Sign-in page (/login), from the Figma "sign in page" frame: the drawn map on
+// the left, the welcome and one button on the right, over the soft yellow fade.
+// The button opens Google's sign-in popup through Firebase.
 // ProtectedRoute sends people here with `state.from` set to the page they wanted.
 export default function Login() {
   const { user, signIn } = useAuth()
@@ -37,13 +40,22 @@ export default function Login() {
   }
 
   return (
-    <Card as="section" className="page-card login">
-      <Title>Welcome to Link Up</Title>
-      <Body className="muted">Find pickup games, pottery nights, and whatever else is happening nearby.</Body>
-      <Button variant="primary" className="login-button" onClick={handleSignIn} disabled={busy}>
-        {busy ? 'Signing in…' : 'Sign in with Google'}
-      </Button>
-      {error && <Body className="error">{error}</Body>}
-    </Card>
+    <section className="login">
+      <img
+        className="login-art"
+        src={mapArt}
+        alt="A hand-drawn map with pins for theater, arts and baseball"
+        width="1200"
+        height="1011"
+      />
+      <div className="login-text">
+        <Title>Welcome to Link Up</Title>
+        <Body>Find pickup games, pottery nights, and whatever else is happening nearby.</Body>
+        <Button className="login-button" onClick={handleSignIn} loading={busy}>
+          {busy ? 'Signing in…' : 'Sign in with Google'}
+        </Button>
+        {error && <Body className="error" role="alert">{error}</Body>}
+      </div>
+    </section>
   )
 }

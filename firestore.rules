@@ -40,6 +40,11 @@ service cloud.firestore {
       return isOpen(get(eventPath(eventId)).data);
     }
 
+    // Hosts can't RSVP to their own event.
+    function notHost(eventId) {
+      return get(eventPath(eventId)).data.hostId != request.auth.uid;
+    }
+
     function validStatus(rsvp) {
       return rsvp.get('status', 'going') in ['going', 'interested'];
     }
@@ -81,7 +86,7 @@ service cloud.firestore {
                                  'startsAt', 'endsAt', 'expiresAt', 'hostId', 'createdAt'])
         && data.keys().hasOnly(['title', 'activityType', 'lat', 'lng', 'locationName',
                                 'startsAt', 'endsAt', 'expiresAt', 'hostId', 'createdAt',
-                                'description', 'address', 'capacity', 'goingCount'])
+                                'description', 'address', 'capacity', 'goingCount', 'version'])
         && requiredString(data, 'title', 80)
         && data.activityType in ['sports', 'experiences', 'nature', 'arts']
         && data.lat is number && data.lat >= -90 && data.lat <= 90
@@ -92,6 +97,7 @@ service cloud.firestore {
         && (data.get('capacity', null) == null
             || (data.capacity is int && data.capacity >= 2 && data.capacity <= 10000))
         && data.get('goingCount', 0) is int
+        && data.get('version', 0) is int
         && data.startsAt is timestamp
         && data.endsAt is timestamp
         && data.endsAt > data.startsAt
@@ -120,9 +126,11 @@ service cloud.firestore {
         && validEvent(request.resource.data)
         && request.resource.data.hostId == request.auth.uid
         && request.resource.data.get('goingCount', 0) == 0
+        && request.resource.data.get('version', 0) == 0
         && request.resource.data.createdAt == request.time;
       // Only the host can edit the event, can't hand it to someone else,
-      // can't touch goingCount directly, and must keep it a valid event.
+      // can't touch goingCount directly, can't set capacity below it, and
+      // must keep it a valid event.
       // Once it has ended its times are frozen, so it can't be reopened for
       // RSVPs (which would also let past "going" counts toward badges change).
       allow update: if signedIn()
@@ -131,6 +139,12 @@ service cloud.firestore {
         && request.resource.data.hostId == resource.data.hostId
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.get('goingCount', 0) == resource.data.get('goingCount', 0)
+        // Every edit bumps version by one, so a save from a form loaded before
+        // another edit can be spotted (see updateEvent) instead of undoing it.
+        && request.resource.data.get('version', 0) == resource.data.get('version', 0) + 1
+        // Spots can't drop below the people already going.
+        && (request.resource.data.get('capacity', null) == null
+            || request.resource.data.capacity >= request.resource.data.get('goingCount', 0))
         && (isOpen(resource.data)
             || (request.resource.data.startsAt == resource.data.get('startsAt', null)
                 && request.resource.data.endsAt == resource.data.get('endsAt', null)
@@ -144,8 +158,11 @@ service cloud.firestore {
         && request.resource.data.goingCount >= 0
         && (resource.data.get('capacity', null) == null
             || request.resource.data.goingCount <= resource.data.capacity);
+      // Hosts can delete their event until it ends. After that it's part of
+      // people's history (and badges), so it stays.
       allow delete: if signedIn()
-        && resource.data.hostId == request.auth.uid;
+        && resource.data.hostId == request.auth.uid
+        && isOpen(resource.data);
     }
 
     // ---------- rsvps/{eventId_userId} ----------
@@ -162,6 +179,7 @@ service cloud.firestore {
         && validStatus(request.resource.data)
         && exists(eventPath(request.resource.data.eventId))
         && eventOpen(request.resource.data.eventId)
+        && notHost(request.resource.data.eventId)
         && goingCountMoves(request.resource.data.eventId,
              (isGoing(request.resource.data) ? 1 : 0));
       // Users can update their own RSVP (e.g. checkedIn, status) but not move it.
@@ -171,14 +189,23 @@ service cloud.firestore {
         && request.resource.data.eventId == resource.data.eventId
         && validStatus(request.resource.data)
         && eventOpen(resource.data.eventId)
+        && notHost(resource.data.eventId)
         && goingCountMoves(resource.data.eventId,
              (isGoing(request.resource.data) ? 1 : 0) - (isGoing(resource.data) ? 1 : 0));
+      // Hosts may still delete an RSVP to their own event made before notHost().
       // If the event is already gone there's no count to keep in step.
       allow delete: if signedIn()
         && resource.data.userId == request.auth.uid
         && (!exists(eventPath(resource.data.eventId))
             || (eventOpen(resource.data.eventId)
                 && goingCountMoves(resource.data.eventId, 0 - (isGoing(resource.data) ? 1 : 0))));
+      // Deleting an event takes its RSVPs (names and photos) with it: the host
+      // can delete them in the same write as the event, and once the event is
+      // gone anyone signed in can clear what's left (deleteEvent's sweep).
+      allow delete: if signedIn()
+        && !existsAfter(eventPath(resource.data.eventId))
+        && (!exists(eventPath(resource.data.eventId))
+            || get(eventPath(resource.data.eventId)).data.hostId == request.auth.uid);
     }
   }
 }

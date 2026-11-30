@@ -27,7 +27,7 @@ Built with React (Vite), Firebase (Authentication + Firestore) and the Google Ma
 | Event board | `/board` | Map of upcoming events (hover a pin for a preview, click for details) and the list beside it |
 | Event details | `/events/:id` | Time, place, host, Going / Interested RSVPs with live counts. Who's going is shown to signed-in members only. RSVPs close when the event ends |
 | Post event | `/events/new` | Form with a map location picker; capacity and expiry are enforced by the rules |
-| My events | `/my-events` | Events you're attending (upcoming split into Going and Interested) and hosting, upcoming and past |
+| My events | `/my-events` | Two panels, Attended (events you RSVP'd to) and Hosted, each split into upcoming and past. Each attended card is labelled with your RSVP (Going or Interested); hosted cards show going and interested counts, and past ones how many attended |
 | Profile | `/profile/:uid` | Events attended and hosted, with tier badges (New, Regular, Local Fixture) |
 | Design system | `/design` | Every shared component, for reference |
 
@@ -152,6 +152,7 @@ All data lives in Firestore. The security rules enforce these shapes, so writes 
   lat, lng, locationName,
   address, description, capacity,    // optional (null when not set)
   goingCount,                        // RSVPs with status 'going'; starts at 0
+  version,                           // +1 on every host edit (stale-save check); starts at 0
   startsAt, endsAt, expiresAt,       // Firestore Timestamps; expiresAt = endsAt
   hostId,                            // must equal the creator's uid
   createdAt }
@@ -175,8 +176,8 @@ There's no separate attendance record. A person's "events attended" count (and t
 | Collection | Read | Write |
 | --- | --- | --- |
 | users | signed-in users | only your own doc |
-| events | anyone (the board is public) | host only; every field validated |
-| rsvps | **signed-in users** (names and photos stay private) | only your own RSVP, moving `goingCount` in the same write |
+| events | anyone (the board is public) | host only; every field validated. Spots can't drop below `goingCount`, each edit bumps `version` by one, and an event can't be deleted once it has ended |
+| rsvps | **signed-in users** (names and photos stay private) | only your own RSVP, moving `goingCount` in the same write, and only while the event is open. Hosts can't create or update an RSVP to their own event, but can delete one made before that rule. When an event is deleted, its host (in the same write) and then anyone signed in can delete its RSVPs |
 
 ```bash
 npm install -g firebase-tools

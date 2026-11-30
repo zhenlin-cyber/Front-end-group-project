@@ -10,6 +10,7 @@ import EventBoard from './pages/EventBoard'
 import EventDetails from './pages/EventDetails'
 import DesignSystem from './pages/DesignSystem'
 import CreateEvent from './pages/CreateEvent'
+import EditEvent from './pages/EditEvent'
 import MyEventsPage from './pages/MyEventsPage'
 
 // The app's root component. Order matters:
@@ -42,6 +43,10 @@ export default function App() {
               <Route
                 path="/events/new"
                 element={<ProtectedRoute><CreateEvent /></ProtectedRoute>}
+              />
+              <Route
+                path="/events/:eventId/edit"
+                element={<ProtectedRoute><EditEvent /></ProtectedRoute>}
               />
               <Route
                 path="/my-events"

@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="32" height="42" viewBox="0 0 32 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="pin">
+<path d="M32 16.0488C32 24.9123 16 42 16 42C16 42 0 24.9123 0 16.0488C0 7.18528 7.16344 0 16 0C24.8366 0 32 7.18528 32 16.0488Z" fill="#4A8B3C"/>
+<mask id="stroke0_0_5" fill="white">
+<path d="M32 16.0488C32 24.9123 16 42 16 42C16 42 0 24.9123 0 16.0488C0 7.18528 7.16344 0 16 0C24.8366 0 32 7.18528 32 16.0488Z"/>
+</mask>
+<path d="M32 16.0488C32 24.9123 16 42 16 42C16 42 0 24.9123 0 16.0488C0 7.18528 7.16344 0 16 0C24.8366 0 32 7.18528 32 16.0488Z" stroke-width="2" stroke="black" stroke-opacity="0.5" mask="url(#stroke0_0_5)"/>
+</g>
+</svg>

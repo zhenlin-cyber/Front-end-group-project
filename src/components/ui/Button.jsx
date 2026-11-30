@@ -37,7 +37,14 @@ export default function Button({
 
   if (to) {
     return (
-      <Link to={to} className={classes} aria-disabled={disabled || undefined} {...props}>
+      <Link
+        to={to}
+        className={classes}
+        aria-disabled={disabled || undefined}
+        {...props}
+        // A link can't be truly disabled, so ignore clicks while it "is".
+        onClick={disabled ? (e) => e.preventDefault() : props.onClick}
+      >
         {content}
       </Link>
     )
