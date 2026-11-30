@@ -210,6 +210,8 @@ a { color: inherit; text-decoration: none; }
   --page-tint: var(--color-tile); --page-wash: var(--color-surface);
   transition: --page-tint var(--motion-medium) var(--ease-out), --page-wash var(--motion-medium) var(--ease-out);
 }
+/* Create event before a type is picked: soft yellow (Figma "create event"). */
+:root:has(.ce-page.tinted--none) { --page-tint: var(--color-default-tint); --page-wash: var(--color-default-wash); }
 :root:has(.tinted--sports) { --page-tint: var(--color-sports-tint); --page-wash: var(--color-sports-wash); }
 :root:has(.tinted--experiences) { --page-tint: var(--color-experiences-tint); --page-wash: var(--color-experiences-wash); }
 :root:has(.tinted--nature) { --page-tint: var(--color-nature-tint); --page-wash: var(--color-nature-wash); }
@@ -219,9 +221,10 @@ body:has(.tinted) {
   background: linear-gradient(180deg, var(--color-surface) 23%, var(--page-wash) 99%) fixed;
 }
 
-/* Create event: the Post button is grey until a type is picked, then tinted. */
-@property --ce-post { syntax: '<color>'; inherits: true; initial-value: rgba(0, 0, 0, 0.1); }
-.ce-page { --ce-post: rgba(0, 0, 0, 0.1); transition: --ce-post var(--motion-medium) var(--ease-out); }
+/* Create event: the Post button is a deeper yellow until a type is picked,
+   then takes the type's tint. */
+@property --ce-post { syntax: '<color>'; inherits: true; initial-value: #f4e1bb; }
+.ce-page { --ce-post: var(--color-default-post); transition: --ce-post var(--motion-medium) var(--ease-out); }
 .ce-page:not(.tinted--none) { --ce-post: var(--page-tint); }
 
 /* Location card: tinted, with the place in an outlined box and the place-name
@@ -461,6 +464,11 @@ body:has(.board) .page-enter { height: 100%; }
 }
 
 /* ---------- Landing page ---------- */
+/* Off-white fading into soft yellow, like the sign in page. */
+body:has(.landing) {
+  min-height: 100dvh;
+  background: linear-gradient(180deg, var(--color-surface) 23%, var(--color-default-wash) 99%) fixed;
+}
 /* Same look as the rest of the app: activity colors and icons, the board's
    pins and result cards, outlined panels, and the compact type scale. */
 .landing { width: min(940px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-5); padding-bottom: var(--space-4); }
