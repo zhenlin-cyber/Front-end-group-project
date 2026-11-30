@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { collection, onSnapshot, query, where } from 'firebase/firestore'
 import EventMap from '../components/EventMap'
+import ErrorBoundary from '../components/ErrorBoundary'
 import Icon from '../components/ActivityIcon'
 import EventCard, { rsvpSummary, UNAVAILABLE } from '../components/EventCard'
 import { useAuth } from '../context/authContext'
@@ -147,7 +148,18 @@ export default function EventBoard() {
   return (
     <section className="board">
       <h1 className="visually-hidden">Event map</h1>
-      <EventMap events={mappedEvents} highlightId={hoveredId} padding={mapPadding} />
+      {/* If Google Maps fails, only the map is replaced; search and results keep working. */}
+      <ErrorBoundary
+        fallback={
+          <div className="event-board-map" role="region" aria-label="Event locations">
+            <p role="status" className="event-board-map-status muted">
+              The event map is unavailable. You can still browse the results.
+            </p>
+          </div>
+        }
+      >
+        <EventMap events={mappedEvents} highlightId={hoveredId} padding={mapPadding} />
+      </ErrorBoundary>
 
       <div className="board-toolbar">
         <label className="board-search">

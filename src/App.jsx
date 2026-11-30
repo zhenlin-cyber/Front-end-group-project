@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './context/AuthProvider'
 import Navbar from './components/Navbar'
 import PageTransition from './components/PageTransition'
+import ErrorBoundary from './components/ErrorBoundary'
 import ProtectedRoute from './components/ProtectedRoute'
 import Landing from './pages/Landing'
 import Login from './pages/Login'
@@ -25,6 +26,15 @@ export default function App() {
         <Navbar />
         <main className="container">
           <PageTransition>
+            {/* Last resort: an error on a page shows this message instead of a blank
+                site. PageTransition remounts it on every new page, which resets it. */}
+            <ErrorBoundary
+              fallback={
+                <p className="center">
+                  Something went wrong on this page. <a href="/board">Go to the board</a> or reload.
+                </p>
+              }
+            >
             <Routes>
               {/* Public */}
               {/* The landing page is the first page for everyone; the board is at /board. */}
@@ -55,6 +65,7 @@ export default function App() {
 
               <Route path="*" element={<p className="center">Page not found.</p>} />
             </Routes>
+            </ErrorBoundary>
           </PageTransition>
         </main>
       </BrowserRouter>

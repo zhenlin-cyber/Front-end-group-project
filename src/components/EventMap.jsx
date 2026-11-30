@@ -133,6 +133,20 @@ export default function EventMap({ events, highlightId, padding = 64 }) {
   const [status, setStatus] = useState(googleMapsKey ? 'loading' : 'no-key')
   const [selectedId, setSelectedId] = useState(null)
 
+  // Google calls window.gm_authFailure when it refuses the key (wrong site,
+  // or a demo key's daily quota is used up). Show the "unavailable" message
+  // instead of a broken map.
+  useEffect(() => {
+    const previous = window.gm_authFailure
+    window.gm_authFailure = () => {
+      previous?.()
+      setStatus('error')
+    }
+    return () => {
+      window.gm_authFailure = previous
+    }
+  }, [])
+
   // The map is made once. Filtering or a live update only swaps the pins, so
   // the view doesn't jump while someone types in the search box.
   useEffect(() => {

@@ -16,6 +16,7 @@ Built with React (Vite), Firebase (Authentication + Firestore) and the Google Ma
 - [Using auth in your components](#using-auth-in-your-components)
 - [Data model](#data-model)
 - [Security rules](#security-rules)
+- [Deploying the site](#deploying-the-site)
 - [Team workflow](#team-workflow)
 - [Known limitations](#known-limitations)
 
@@ -185,6 +186,29 @@ firebase login
 firebase use --add            # pick our project
 firebase deploy --only firestore:rules
 ```
+
+## Deploying the site
+
+The site is hosted on **Firebase Hosting** at https://link-up-ed99b.web.app. Deploying uploads a build made on **your** computer, with **your** `.env` baked in.
+
+First time on your computer (you need to be an Editor on the Firebase project):
+
+```bash
+npx firebase-tools login
+```
+
+Then, from the project folder on an up-to-date `main`:
+
+```bash
+git pull
+npm run deploy
+```
+
+**Before deploying, check your `.env` has a real Maps key**, not a Demo Key. A Demo Key has a small daily quota shared by everyone who opens the site; once it runs out, the maps stop loading for every visitor. The key's website restrictions must include `https://link-up-ed99b.web.app` and `https://link-up-ed99b.firebaseapp.com`.
+
+- The main page is never cached, so visitors get a new deploy on their next page load.
+- Roll back a bad deploy in the Firebase console under Hosting → Release history.
+- Security rules are deployed separately (see above).
 
 ## Team workflow
 

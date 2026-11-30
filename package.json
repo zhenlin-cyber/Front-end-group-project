@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "deploy": "vite build && npx --yes firebase-tools deploy --only hosting --project link-up-ed99b"
   },
   "dependencies": {
     "firebase": "^9.14.0",

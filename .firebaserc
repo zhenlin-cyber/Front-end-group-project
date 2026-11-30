@@ -1,5 +1,6 @@
 {
   "projects": {
+    "default": "link-up-ed99b",
     "link up": "link-up-ed99b"
   },
   "targets": {},

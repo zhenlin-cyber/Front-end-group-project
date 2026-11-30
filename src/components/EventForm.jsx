@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ACTIVITY_TYPES, CapacityBelowGoingError, StaleEventError } from '../lib/events'
 import { BackLink, Button, ButtonGroup, ChoiceChips, Field, Input, Stack, Textarea, Title } from './ui'
 import LocationPicker from './LocationPicker'
+import ErrorBoundary from './ErrorBoundary'
 
 // yyyy-mm-dd and HH:mm in local time (what <input type="date|time"> expect).
 const pad = (n) => String(n).padStart(2, '0')
@@ -211,6 +212,16 @@ export default function EventForm({
       <form onSubmit={submit} noValidate>
         {/* Disabling the fieldset disables every input and button inside it. */}
         <fieldset className="ui-split ce-form" disabled={locked}>
+          {/* If Google Maps fails, the form stays; picking a place needs the map, so say so. */}
+          <ErrorBoundary
+            fallback={
+              <div className="ce-location">
+                <p role="alert" className="error">
+                  The map couldn't load, so a place can't be picked right now. Please try again later.
+                </p>
+              </div>
+            }
+          >
           <LocationPicker
             className="ce-location"
             value={form}
@@ -245,6 +256,7 @@ export default function EventForm({
               <Input {...fieldProps('locationName')} placeholder="Type a name" maxLength={80} />
             </Field>
           </LocationPicker>
+          </ErrorBoundary>
 
           <Stack>
             <Title>{heading}</Title>
