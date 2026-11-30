@@ -135,11 +135,11 @@ export default function CreateEvent() {
     'aria-describedby': errors[name] ? `${name}-message` : undefined,
   })
 
-  // The chosen activity tints the page (see .ce-page--<type> in index.css).
+  // The chosen activity tints the page (see .tinted in index.css).
   const theme = form.activityType || 'none'
 
   return (
-    <div className={`ui-page-wide ce-page ce-page--${theme}`}>
+    <div className={`ui-page-wide ce-page tinted tinted--${theme}`}>
       <BackLink to="/board" disabled={saving}>Back to event map</BackLink>
 
       <form onSubmit={submit} noValidate>

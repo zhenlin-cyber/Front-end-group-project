@@ -19,7 +19,7 @@
   --color-arts: #c34d29;
   /* Create event page, tinted by the chosen activity (Figma "create event (… selected)") */
   --color-sports-tint: #cbdef7;       --color-sports-wash: #d1dcea;
-  --color-experiences-tint: #eed7ff;  --color-experiences-wash: #f2e1ff;
+  --color-experiences-tint: #e9e0f4;  --color-experiences-wash: #efe9f6;
   --color-nature-tint: #d9f5be;       --color-nature-wash: #e9ffd4;
   --color-arts-tint: #fcd9cf;         --color-arts-wash: #ffe1d8;
   /* Soft fills behind activity icons in board results (pin colors at 20%) */

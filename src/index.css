@@ -131,9 +131,42 @@ a { color: inherit; text-decoration: none; }
 .location-card .ui-info-row { padding-bottom: var(--space-1); }
 
 /* ---------- Event details ---------- */
-.ed-btn-going { min-width: min(320px, 100%); }
+/* One column (Figma "event details"), tinted by the event's activity type and
+   sized like create event. */
+.ui-page-wide.ed-page { width: min(560px, calc(100vw - 2rem)); display: flex; flex-direction: column; gap: var(--space-3); }
+.ed-page .ui-title { font-size: 24px; }
+.ed-page .ui-stack { gap: 20px; }
+.ed-page .ui-section { gap: 12px; }
+.ed-page .ui-label, .ed-page .ui-info-row, .ed-page .ui-person, .ed-page .ui-body { font-size: 13px; }
+.ed-page .ui-info-row { gap: var(--space-2); }
+.ed-page .ui-info-row__text { gap: 4px; }
+.ed-page .ui-body { line-height: 1.5; }
+.ed-page .ui-button { padding: 6px 12px; font-size: 13px; }
+/* Date as a little calendar page: red month bar over a white day. */
+.ed-calendar { flex: none; width: 36px; display: flex; flex-direction: column; line-height: normal; font-weight: var(--weight-semibold); }
+.ed-calendar span {
+  align-self: stretch; text-align: center; padding: 2px 0; font-size: 11px; color: #fff;
+  background: #c62f31; border: var(--border-width) solid rgba(0, 0, 0, 0.1); border-radius: 4px 4px 0 0;
+}
+.ed-calendar strong {
+  align-self: stretch; text-align: center; padding: 2px 0; font-size: 14px;
+  background: var(--color-field); border: var(--border-width) solid #dfdfdf; border-top: 0;
+}
+.ed-pin { flex: none; width: 22px; height: auto; margin-inline: 5px; } /* Figma pin, centered under the date tile */
+
+/* RSVP card: the event's tint; Going is filled white, Interested outlined, and
+   your current choice is filled black (like the create page's chips). */
+.ed-rsvp { gap: 12px; padding: 12px; background: var(--page-tint); }
+.ed-rsvp .ui-button-group { gap: 12px; }
+.ed-rsvp .ui-button { flex: 1 1 0; min-width: 0; border-color: var(--color-ink); background: transparent; color: var(--color-ink); }
+.ed-rsvp .ed-btn-going { background: var(--color-field); }
+.ed-rsvp .ui-button:hover:not(:disabled) { background: color-mix(in srgb, var(--color-field) 60%, transparent); }
+.ed-rsvp .ui-button[aria-pressed="true"],
+.ed-rsvp .ui-button[aria-pressed="true"]:hover:not(:disabled) { background: var(--color-ink); color: var(--color-surface); }
+
 .ed-people-columns { display: flex; gap: var(--space-4); }
 .ed-people-columns > * { flex: 1 1 0; min-width: 0; }
+.ed-page .ui-people-list__items { gap: 10px; }
 
 /* ---------- Create event ---------- */
 /* Map failed to load: message + retry, centered in the map frame. */
@@ -147,30 +180,34 @@ a { color: inherit; text-decoration: none; }
   grid-template-columns: minmax(0, 340px) minmax(0, 460px); justify-content: center;
 }
 
-/* Picking an activity type recolors the page (Figma "create event (… selected)"):
-   the background fades from off-white into the type's wash, and the location
-   card and Post button take its tint. The colors are registered so they fade
+/* Pages tinted by an event's activity type (create event, event details;
+   Figma "… selected" frames): the background fades from off-white into the
+   type's wash, and highlighted boxes take its tint. Add `tinted tinted--<type>`
+   (or `tinted--none`) to the page. The colors are registered so they fade
    instead of snapping when the type changes. */
-@property --ce-tint { syntax: '<color>'; inherits: true; initial-value: #efefed; }
-@property --ce-wash { syntax: '<color>'; inherits: true; initial-value: #faf9f7; }
-@property --ce-post { syntax: '<color>'; inherits: true; initial-value: rgba(0, 0, 0, 0.1); }
-:root:has(.ce-page) {
-  --ce-tint: var(--color-tile); --ce-wash: var(--color-surface); --ce-post: rgba(0, 0, 0, 0.1);
-  transition: --ce-tint var(--motion-medium) var(--ease-out), --ce-wash var(--motion-medium) var(--ease-out),
-    --ce-post var(--motion-medium) var(--ease-out);
+@property --page-tint { syntax: '<color>'; inherits: true; initial-value: #efefed; }
+@property --page-wash { syntax: '<color>'; inherits: true; initial-value: #faf9f7; }
+:root:has(.tinted) {
+  --page-tint: var(--color-tile); --page-wash: var(--color-surface);
+  transition: --page-tint var(--motion-medium) var(--ease-out), --page-wash var(--motion-medium) var(--ease-out);
 }
-:root:has(.ce-page--sports) { --ce-tint: var(--color-sports-tint); --ce-wash: var(--color-sports-wash); --ce-post: var(--ce-tint); }
-:root:has(.ce-page--experiences) { --ce-tint: var(--color-experiences-tint); --ce-wash: var(--color-experiences-wash); --ce-post: var(--ce-tint); }
-:root:has(.ce-page--nature) { --ce-tint: var(--color-nature-tint); --ce-wash: var(--color-nature-wash); --ce-post: var(--ce-tint); }
-:root:has(.ce-page--arts) { --ce-tint: var(--color-arts-tint); --ce-wash: var(--color-arts-wash); --ce-post: var(--ce-tint); }
-body:has(.ce-page) {
+:root:has(.tinted--sports) { --page-tint: var(--color-sports-tint); --page-wash: var(--color-sports-wash); }
+:root:has(.tinted--experiences) { --page-tint: var(--color-experiences-tint); --page-wash: var(--color-experiences-wash); }
+:root:has(.tinted--nature) { --page-tint: var(--color-nature-tint); --page-wash: var(--color-nature-wash); }
+:root:has(.tinted--arts) { --page-tint: var(--color-arts-tint); --page-wash: var(--color-arts-wash); }
+body:has(.tinted) {
   min-height: 100dvh;
-  background: linear-gradient(180deg, var(--color-surface) 23%, var(--ce-wash) 99%) fixed;
+  background: linear-gradient(180deg, var(--color-surface) 23%, var(--page-wash) 99%) fixed;
 }
+
+/* Create event: the Post button is grey until a type is picked, then tinted. */
+@property --ce-post { syntax: '<color>'; inherits: true; initial-value: rgba(0, 0, 0, 0.1); }
+.ce-page { --ce-post: rgba(0, 0, 0, 0.1); transition: --ce-post var(--motion-medium) var(--ease-out); }
+.ce-page:not(.tinted--none) { --ce-post: var(--page-tint); }
 
 /* Location card: tinted, with the place in an outlined box and the place-name
    field above the search. */
-.ce-location { width: 340px; max-width: 100%; padding: 12px; background: var(--ce-tint); gap: var(--space-2); }
+.ce-location { width: 340px; max-width: 100%; padding: 12px; background: var(--page-tint); gap: var(--space-2); }
 .ce-location .location-card__map { width: 100%; aspect-ratio: 383 / 354; border-radius: 0; }
 .ce-location .location-card__place {
   gap: 12px; padding: 8px;
@@ -216,7 +253,6 @@ body:has(.ce-page) {
   .location-card__map { width: 100%; }
   .ce-location { width: 100%; }
   .ce-form { grid-template-columns: minmax(0, 1fr); }
-  .ed-btn-going { min-width: 0; }
 }
 @media (max-width: 600px) {
   .ce-when { grid-template-columns: minmax(0, 1fr); }
