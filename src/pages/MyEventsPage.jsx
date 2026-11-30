@@ -101,10 +101,11 @@ export default function MyEventsPage() {
   )
 
   return (
-    <div className="me-page">
+    <div className="me-page me-page--wide">
       <Stack>
         <Title>My events</Title>
 
+        <div className="me-columns">
         <Stack>
           <Label as="h2" className="me-group">Attending</Label>
           {attending.upcoming.length === 0 ? (
@@ -155,6 +156,7 @@ export default function MyEventsPage() {
             renderRow={(e) => hostingRow(e, true)}
           />
         </Stack>
+        </div>
       </Stack>
     </div>
   )
