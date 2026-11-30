@@ -5,14 +5,19 @@ import { getUserProfile } from '../lib/users'
 import { Avatar, Body, Card, Label, Title } from '../components/ui'
 import TierBadge from '../components/TierBadge'
 
+// Profile page (/profile/:uid): name, photo, join date, events attended and
+// hosted, and the attendance tier (New / Regular / Local Fixture).
 export default function Profile() {
-  const { uid } = useParams()
+  const { uid } = useParams() // whose profile, from the URL
   // `result.uid` records which profile was loaded, so switching between
   // profiles shows "Loading" without resetting state inside the effect.
   const [result, setResult] = useState({ uid: null, status: 'loading' })
 
   useEffect(() => {
+    // `cancelled` stops a slow, outdated request from overwriting a newer one
+    // if you jump to another profile before this one finishes loading.
     let cancelled = false
+    // Load the profile doc and the attended/hosted counts at the same time.
     Promise.all([getUserProfile(uid), getUserStats(uid)])
       .then(([profile, stats]) => {
         if (cancelled) return
@@ -38,6 +43,7 @@ export default function Profile() {
     month: 'long',
     year: 'numeric',
   })
+  // The next tier up, for the "N more to reach …" line (none once you're at the top).
   const nextTier = [...TIERS].reverse().find((t) => t.min > stats.attended)
 
   return (

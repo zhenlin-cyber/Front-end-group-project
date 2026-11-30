@@ -12,6 +12,11 @@ import DesignSystem from './pages/DesignSystem'
 import CreateEvent from './pages/CreateEvent'
 import MyEventsPage from './pages/MyEventsPage'
 
+// The app's root component. Order matters:
+//   AuthProvider  - shares the signed-in user with everything inside it
+//   BrowserRouter - lets pages use links and URL parameters
+//   Navbar        - drawn once, above every page
+//   Routes        - picks the one page that matches the current URL
 export default function App() {
   return (
     <AuthProvider>

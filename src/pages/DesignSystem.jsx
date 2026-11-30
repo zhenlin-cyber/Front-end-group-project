@@ -5,11 +5,13 @@ import {
   Label, MediaFrame, PeopleList, Person, Section, Stack, Tile, Title,
 } from '../components/ui'
 
+// Made-up people for the PeopleList demo.
 const sample = [
   { uid: 'a', name: 'Sam Rivera' },
   { uid: 'b', name: 'Jordan Lee' },
 ]
 
+// One row of the reference page: the component's name, then a live example.
 function Demo({ name, children }) {
   return (
     <section className="ds-section">
@@ -20,7 +22,7 @@ function Demo({ name, children }) {
 }
 
 export default function DesignSystem() {
-  const [chip, setChip] = useState('sports')
+  const [chip, setChip] = useState('sports') // so the ChoiceChips demo is clickable
   return (
     <div className="ds">
       <Title>Design system</Title>

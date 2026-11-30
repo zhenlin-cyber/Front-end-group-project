@@ -48,8 +48,10 @@ const toPerson = (r) => ({
   photoURL: text(r.photoURL) || null,
 })
 
+// Event page (/events/:eventId): map and place, date and time, description,
+// host, and Going / Interested RSVPs. Everything on it updates live.
 export default function EventDetails() {
-  const { eventId } = useParams()
+  const { eventId } = useParams() // which event, from the URL
   const { user } = useAuth()
   const [eventResult, setEventResult] = useState({ eventId: null, status: 'loading' })
   const [rsvpResult, setRsvps] = useState({ eventId: null, list: [] })
@@ -57,6 +59,7 @@ export default function EventDetails() {
   const [saving, setSaving] = useState(null) // the status being saved, for the button's spinner
   const [rsvpError, setRsvpError] = useState('')
 
+  // Live listener on this one event (title, time, capacity, going count).
   useEffect(() => {
     const unsubEvent = onSnapshot(
       doc(db, 'events', eventId),
@@ -113,6 +116,8 @@ export default function EventDetails() {
   const { startsAt, endsAt } = event
   // Nothing from a previous event or a previous sign-in leaks into this view.
   const rsvps = user && rsvpResult.eventId === eventId ? rsvpResult.list : []
+  // The lists are worked out from the RSVPs on every render instead of being
+  // stored separately, so they can never disagree with the data.
   const going = rsvps.filter((r) => rsvpStatus(r) === GOING)
   const interested = rsvps.filter((r) => rsvpStatus(r) === INTERESTED)
   const mine = user && rsvps.find((r) => r.userId === user.uid)
@@ -124,6 +129,9 @@ export default function EventDetails() {
   const isFull = capacity != null && goingCount >= capacity && myStatus !== GOING
   const hostProfile = host?.uid === hostId ? host : null
 
+  // Clicking Going or Interested. Clicking your current choice again removes
+  // your RSVP. setRsvp saves the RSVP and the event's going count together
+  // (a Firestore transaction), so two people can't both take the last spot.
   const choose = async (next) => {
     setSaving(next)
     setRsvpError('')

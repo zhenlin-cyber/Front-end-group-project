@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useAuth } from '../context/authContext'
 import { Body, Button, ButtonGroup, Card, DateTile, InfoRow, Label } from '../components/ui'
 
+// The three "How it works" cards, in order.
 const STEPS = [
   {
     title: 'Post it',
@@ -17,6 +18,7 @@ const STEPS = [
   },
 ]
 
+// The "Built for casual plans" feature columns.
 const FEATURES = [
   { title: 'Map first', body: 'See what’s happening near you, then tap a pin for the details.' },
   { title: 'Live counts', body: 'Who’s going and who’s interested, updated as people RSVP.' },
@@ -31,6 +33,8 @@ const EXAMPLES = [
   { title: 'Sunset hike', place: 'Grizzly Peak trailhead', time: '5:30–7 PM', going: '9 going', offsetDays: 2 },
 ]
 
+// The hero illustration: a drawn map with pins (plain SVG, not Google Maps,
+// so the landing page loads instantly) and three example event cards.
 function HeroPicture() {
   // Example dates follow today, so the picture never looks out of date.
   const [today] = useState(() => new Date())

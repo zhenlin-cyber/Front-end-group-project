@@ -23,6 +23,8 @@ function StatusBadge({ status }) {
   )
 }
 
+// One event as a card: date tile, title, time and place, linking to the event
+// page. `badge` adds a Going/Interested pill.
 function EventRow({ event, note, badge }) {
   return (
     <Card as="li" className={`me-row ${badge === 'interested' ? 'me-row--interested' : ''}`.trim()}>
@@ -38,6 +40,8 @@ function EventRow({ event, note, badge }) {
   )
 }
 
+// A titled group of event rows with its count, e.g. "Upcoming · Going (2)".
+// Shows `empty` when there's nothing in it, and an optional `hint` line.
 function EventList({ title, events, empty, renderRow, hint }) {
   return (
     <Section title={`${title} (${events.length})`}>
@@ -51,6 +55,8 @@ function EventList({ title, events, empty, renderRow, hint }) {
   )
 }
 
+// My events (/my-events): events you RSVP'd to (Attending) and events you
+// created (Hosting), each split into upcoming and past.
 export default function MyEventsPage() {
   const { user } = useAuth()
   const uid = user?.uid
@@ -71,6 +77,8 @@ export default function MyEventsPage() {
     }
   }, [uid])
 
+  // Results belong to one user: if someone else signs in, show Loading until
+  // their own events arrive, never the previous person's.
   const status = result.uid === uid ? result.status : 'loading'
   const ready = status === 'ready'
   // Re-renders when any listed event ends, so it moves from Upcoming to Past.
