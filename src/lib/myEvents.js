@@ -7,7 +7,7 @@ import { rsvpStatus } from './rsvps'
 const IN_LIMIT = 30
 
 // Loads events by ID, 30 at a time. IDs whose event was deleted are skipped.
-async function loadEvents(ids) {
+export async function loadEvents(ids) {
   const chunks = []
   for (let i = 0; i < ids.length; i += IN_LIMIT) chunks.push(ids.slice(i, i + IN_LIMIT))
   const snaps = await Promise.all(

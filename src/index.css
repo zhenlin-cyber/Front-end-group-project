@@ -131,7 +131,6 @@ a { color: inherit; text-decoration: none; }
 .me-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .me-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .me-row__link { flex: 1 1 auto; min-width: 0; color: inherit; text-decoration: none; }
-.me-row__action { flex: none; }
 .me-hint { margin: 0; font-size: 13px; }
 .me-row { transition: border-color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out), transform var(--motion-fast) var(--ease-out); }
 .me-row:hover { border-color: var(--color-ink); box-shadow: var(--shadow-raised); transform: translateY(-2px); }
@@ -143,6 +142,9 @@ a { color: inherit; text-decoration: none; }
 .me-status--going { background: var(--color-ink); color: var(--color-ink-inverse); }
 .me-status--interested { background: var(--color-field); color: var(--color-ink); border-style: dashed; }
 @media (prefers-reduced-motion: reduce) { .me-row:hover { transform: none; } }
+
+/* ---------- Event details ---------- */
+.ed-ended { margin: 0; }
 
 /* ---------- Event board ---------- */
 .event-board { display: flex; flex-direction: column; gap: var(--space-3); }

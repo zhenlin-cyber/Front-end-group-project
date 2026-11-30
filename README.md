@@ -25,7 +25,7 @@ Built with React (Vite), Firebase (Authentication + Firestore) and the Google Ma
 | --- | --- | --- |
 | Landing | `/` | The first page: what Link Up is, how it works, and links to the board |
 | Event board | `/board` | Map of upcoming events (hover a pin for a preview, click for details) and the list beside it |
-| Event details | `/events/:id` | Time, place, host, Going / Interested RSVPs with live counts. Who's going is shown to signed-in members only |
+| Event details | `/events/:id` | Time, place, host, Going / Interested RSVPs with live counts. Who's going is shown to signed-in members only. RSVPs close when the event ends |
 | Post event | `/events/new` | Form with a map location picker; capacity and expiry are enforced by the rules |
 | My events | `/my-events` | Events you're attending (upcoming split into Going and Interested) and hosting, upcoming and past |
 | Profile | `/profile/:uid` | Events attended and hosted, with tier badges (New, Regular, Local Fixture) |
@@ -135,7 +135,7 @@ To require sign-in for a page, wrap it in `App.jsx`:
 <Route path="/events/new" element={<ProtectedRoute><CreateEvent /></ProtectedRoute>} />
 ```
 
-To show someone's name with their badge: `<UserBadge uid={rsvp.userId} />`. After you create an event or an attendance record, call `clearUserStats(uid)` from `lib/badges.js` so badges refresh.
+To show someone's name with their badge: `<UserBadge uid={rsvp.userId} />`. After you create an event, call `clearUserStats(uid)` from `lib/badges.js` so badges refresh.
 
 ## Data model
 
@@ -164,10 +164,9 @@ All data lives in Firestore. The security rules enforce these shapes, so writes 
   checkedIn: false, createdAt }
 ```
 
-**`attendance/{eventId}_{userId}`**: created **only by the event's host**, only for people who RSVP'd. No record means a no-show, so no negative data is ever stored.
-```js
-{ eventId, userId, hostId, attended: true }
-```
+RSVPs lock when the event ends: no new RSVPs, status changes or removals.
+
+There's no separate attendance record. A person's "events attended" count (and tier badge) is the number of ended events, hosted by someone else, that they RSVP'd Going to (`lib/badges.js`).
 
 ## Security rules
 
@@ -178,7 +177,6 @@ All data lives in Firestore. The security rules enforce these shapes, so writes 
 | users | signed-in users | only your own doc |
 | events | anyone (the board is public) | host only; every field validated |
 | rsvps | **signed-in users** (names and photos stay private) | only your own RSVP, moving `goingCount` in the same write |
-| attendance | signed-in users | event host only; can't confirm yourself |
 
 ```bash
 npm install -g firebase-tools
@@ -195,6 +193,6 @@ firebase deploy --only firestore:rules
 
 ## Known limitations
 
-- **Confirm attendance** on My events links to `/events/:id/attendance`, which isn't built yet.
-- A host could mark friends as attended when they didn't come. For a casual board we accept this; possible guards are to only count events with 2+ RSVPs, or to cap how many of one host's events count toward a single user's badge.
+- "Attended" means RSVP'd Going, so no-shows still count. Someone could also RSVP Going to events they never plan to attend just to raise their tier.
+- Each badge loads that person's RSVPs and the events behind them, so badge reads grow with how many events someone has RSVP'd to.
 - Photo uploads are skipped because Firebase Storage requires the paid Blaze plan.

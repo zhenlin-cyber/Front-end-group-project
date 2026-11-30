@@ -2,10 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/authContext'
 import { loadMyEvents, splitByEnd } from '../lib/myEvents'
-import { Body, Button, Card, DateTile, InfoRow, Label, Section, Stack, Tile, Title } from '../components/ui'
-
-// P4's attendance confirmation screen. Agree the real URL with P4 and change it here.
-const confirmAttendancePath = (eventId) => `/events/${eventId}/attendance`
+import { useNow } from '../lib/useNow'
+import { Body, Card, DateTile, InfoRow, Label, Section, Stack, Tile, Title } from '../components/ui'
 
 // "Fri, Dec 4 · 3-5 PM"
 function formatWhen(start, end) {
@@ -25,7 +23,7 @@ function StatusBadge({ status }) {
   )
 }
 
-function EventRow({ event, note, badge, action }) {
+function EventRow({ event, note, badge }) {
   return (
     <Card as="li" className={`me-row ${badge === 'interested' ? 'me-row--interested' : ''}`.trim()}>
       <Link to={`/events/${event.id}`} className="me-row__link">
@@ -36,7 +34,6 @@ function EventRow({ event, note, badge, action }) {
         />
       </Link>
       {badge && <StatusBadge status={badge} />}
-      {action}
     </Card>
   )
 }
@@ -76,8 +73,10 @@ export default function MyEventsPage() {
 
   const status = result.uid === uid ? result.status : 'loading'
   const ready = status === 'ready'
-  const attending = useMemo(() => splitByEnd(ready ? result.attending : []), [ready, result])
-  const hosting = useMemo(() => splitByEnd(ready ? result.hosting : []), [ready, result])
+  // Re-renders when any listed event ends, so it moves from Upcoming to Past.
+  const now = useNow(ready ? [...result.attending, ...result.hosting].map((e) => e.endsAt || e.startsAt) : [])
+  const attending = useMemo(() => splitByEnd(ready ? result.attending : [], now), [ready, result, now])
+  const hosting = useMemo(() => splitByEnd(ready ? result.hosting : [], now), [ready, result, now])
 
   if (status === 'loading') return <p className="center muted">Loading your events…</p>
   if (status === 'error') return <p className="center error">Couldn't load your events. Try refreshing.</p>
@@ -86,19 +85,7 @@ export default function MyEventsPage() {
   const upcomingGoing = attending.upcoming.filter((e) => e.myStatus !== 'interested')
   const upcomingInterested = attending.upcoming.filter((e) => e.myStatus === 'interested')
   const attendingRow = (e) => <EventRow key={e.id} event={e} badge={e.myStatus === 'interested' ? 'interested' : 'going'} />
-  const hostingRow = (e, isPast) => (
-    <EventRow
-      key={e.id}
-      event={e}
-      action={
-        isPast && (
-          <Button to={confirmAttendancePath(e.id)} className="me-row__action">
-            Confirm attendance
-          </Button>
-        )
-      }
-    />
-  )
+  const hostingRow = (e) => <EventRow key={e.id} event={e} />
 
   return (
     <div className="me-page">
@@ -146,13 +133,13 @@ export default function MyEventsPage() {
             title="Upcoming"
             events={hosting.upcoming}
             empty="You're not hosting any upcoming events."
-            renderRow={(e) => hostingRow(e, false)}
+            renderRow={hostingRow}
           />
           <EventList
             title="Past"
             events={hosting.past}
             empty="Events you hosted will show up here once they end."
-            renderRow={(e) => hostingRow(e, true)}
+            renderRow={hostingRow}
           />
         </Stack>
       </Stack>

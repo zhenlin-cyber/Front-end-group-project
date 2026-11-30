@@ -4,8 +4,9 @@ import { collection, doc, onSnapshot, query, where } from 'firebase/firestore'
 import { db } from '../firebase'
 import { useAuth } from '../context/authContext'
 import { getUserProfile } from '../lib/users'
-import { readEvent } from '../lib/events'
-import { EventFullError, GOING, INTERESTED, removeRsvp, rsvpStatus, setRsvp } from '../lib/rsvps'
+import { hasEnded, readEvent } from '../lib/events'
+import { useNow } from '../lib/useNow'
+import { EventEndedError, EventFullError, GOING, INTERESTED, removeRsvp, rsvpStatus, setRsvp } from '../lib/rsvps'
 import {
   BackLink,
   Body,
@@ -88,6 +89,10 @@ export default function EventDetails() {
   const status = eventResult.eventId === eventId ? eventResult.status : 'loading'
   const event = eventResult.event
   const hostId = status === 'ready' ? event.hostId : null
+  // Re-renders when the event ends, so RSVP buttons close without a reload.
+  const now = useNow(status === 'ready' ? [event.endsAt || event.startsAt] : [])
+  const ended = status === 'ready' && hasEnded(event, now)
+  const isHost = Boolean(uid) && uid === hostId
 
   // users/{uid} is only readable when signed in, so signed-out visitors see "Host".
   useEffect(() => {
@@ -126,7 +131,9 @@ export default function EventDetails() {
       if (myStatus === next) await removeRsvp(eventId, user.uid)
       else await setRsvp(eventId, user, next)
     } catch (err) {
-      if (err instanceof EventFullError) {
+      if (err instanceof EventEndedError) {
+        setRsvpError('This event has ended, so RSVPs are closed.')
+      } else if (err instanceof EventFullError) {
         setRsvpError('Sorry, the last spot was just taken.')
       } else {
         console.error(err)
@@ -144,7 +151,12 @@ export default function EventDetails() {
 
   return (
     <div className="ui-page-wide">
-      <BackLink to="/board">Back to event map</BackLink>
+      {/* Past events are reached from My Events; the board only shows current ones. */}
+      {ended && user ? (
+        <BackLink to="/my-events">Back to my events</BackLink>
+      ) : (
+        <BackLink to="/board">Back to event map</BackLink>
+      )}
 
       <div className="ui-split">
         <LocationCard
@@ -170,45 +182,59 @@ export default function EventDetails() {
             />
           )}
 
-          <Card as="section">
-            <Label>RSVP</Label>
-            {user ? (
-              <>
-                <Person
-                  name={user.email ? `${user.displayName}, ${user.email}` : user.displayName}
-                  photoURL={user.photoURL}
-                />
+          {/* Past events: RSVPs are closed, so the host gets no RSVP card and
+              everyone else just sees what they'd said. */}
+          {!(ended && isHost) && (
+            <Card as="section">
+              <Label>RSVP</Label>
+              {ended ? (
+                <Body className="ed-ended">
+                  {myStatus === GOING
+                    ? 'You marked yourself as going.'
+                    : myStatus === INTERESTED
+                      ? 'You marked yourself as interested.'
+                      : user
+                        ? "You didn't RSVP to this event."
+                        : 'This event has ended.'}
+                </Body>
+              ) : user ? (
+                <>
+                  <Person
+                    name={user.email ? `${user.displayName}, ${user.email}` : user.displayName}
+                    photoURL={user.photoURL}
+                  />
+                  <ButtonGroup fill>
+                    <Button
+                      variant={myStatus !== INTERESTED ? 'primary' : 'secondary'}
+                      className="ed-btn-going"
+                      aria-pressed={myStatus === GOING}
+                      disabled={Boolean(saving) || isFull}
+                      loading={saving === GOING}
+                      onClick={() => choose(GOING)}
+                    >
+                      {myStatus === GOING ? "You're going ✓" : isFull ? 'Full' : 'Going'}
+                    </Button>
+                    <Button
+                      variant={myStatus === INTERESTED ? 'primary' : 'secondary'}
+                      aria-pressed={myStatus === INTERESTED}
+                      disabled={Boolean(saving)}
+                      loading={saving === INTERESTED}
+                      onClick={() => choose(INTERESTED)}
+                    >
+                      {myStatus === INTERESTED ? 'Interested ✓' : 'Interested'}
+                    </Button>
+                  </ButtonGroup>
+                  {rsvpError && <p className="error">{rsvpError}</p>}
+                </>
+              ) : (
                 <ButtonGroup fill>
-                  <Button
-                    variant={myStatus !== INTERESTED ? 'primary' : 'secondary'}
-                    className="ed-btn-going"
-                    aria-pressed={myStatus === GOING}
-                    disabled={Boolean(saving) || isFull}
-                    loading={saving === GOING}
-                    onClick={() => choose(GOING)}
-                  >
-                    {myStatus === GOING ? "You're going ✓" : isFull ? 'Full' : 'Going'}
-                  </Button>
-                  <Button
-                    variant={myStatus === INTERESTED ? 'primary' : 'secondary'}
-                    aria-pressed={myStatus === INTERESTED}
-                    disabled={Boolean(saving)}
-                    loading={saving === INTERESTED}
-                    onClick={() => choose(INTERESTED)}
-                  >
-                    {myStatus === INTERESTED ? 'Interested ✓' : 'Interested'}
+                  <Button to="/login" state={{ from: { pathname: `/events/${eventId}` } }} variant="primary">
+                    Sign in to RSVP
                   </Button>
                 </ButtonGroup>
-                {rsvpError && <p className="error">{rsvpError}</p>}
-              </>
-            ) : (
-              <ButtonGroup fill>
-                <Button to="/login" state={{ from: { pathname: `/events/${eventId}` } }} variant="primary">
-                  Sign in to RSVP
-                </Button>
-              </ButtonGroup>
-            )}
-          </Card>
+              )}
+            </Card>
+          )}
 
           {event.description && (
             <Section title="Description">

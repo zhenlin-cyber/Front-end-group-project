@@ -13,7 +13,7 @@ const STEPS = [
   },
   {
     title: 'Show up',
-    body: 'Afterwards the host confirms who came. Your profile counts the events you’ve attended, with no record of the ones you missed.',
+    body: 'Your profile counts the events you’ve been to, with no record of the ones you skipped.',
   },
 ]
 
