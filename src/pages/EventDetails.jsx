@@ -134,14 +134,14 @@ export default function EventDetails() {
   const isFull = capacity != null && goingCount >= capacity && myStatus !== GOING
   const hostProfile = host?.uid === hostId ? host : null
 
-  // Clicking Going or Interested. Clicking your current choice again removes
-  // your RSVP. setRsvp saves the RSVP and the event's going count together
+  // Clicking Going or Interested. Clicking your current choice again (or
+  // passing null) removes your RSVP. setRsvp saves the RSVP and the event's going count together
   // (a Firestore transaction), so two people can't both take the last spot.
   const choose = async (next) => {
-    setSaving(next)
+    setSaving(next ?? 'remove')
     setRsvpError('')
     try {
-      if (myStatus === next) await removeRsvp(eventId, user.uid)
+      if (myStatus === next || next === null) await removeRsvp(eventId, user.uid)
       else await setRsvp(eventId, user, next)
     } catch (err) {
       if (err instanceof EventEndedError) {
@@ -178,7 +178,7 @@ export default function EventDetails() {
               Edit event
             </Button>
             <DeleteEventButton
-              eventId={eventId}
+              event={event}
               onBusy={setDeleting}
               onDeleted={() => {
                 clearUserStats(user.uid) // hosted count changed
@@ -206,6 +206,25 @@ export default function EventDetails() {
           title={event.locationName || 'Location TBD'}
           subtitle={event.address}
         />
+
+        {/* A host's RSVP from before hosts were barred from RSVPing still sits
+            in the lists (and the going count if "going"), so let them remove
+            it. They can't make a new one. */}
+        {isHost && mine && !ended && (
+          <Card as="section" className="ed-rsvp">
+            <Label>Your RSVP</Label>
+            <Body>
+              You're listed as {myStatus === GOING ? 'going to' : 'interested in'} your own event.
+              Hosts don't need to RSVP, so you can remove it.
+            </Body>
+            <ButtonGroup fill>
+              <Button disabled={Boolean(saving)} loading={saving === 'remove'} onClick={() => choose(null)}>
+                Remove my RSVP
+              </Button>
+            </ButtonGroup>
+            {rsvpError && <p className="error">{rsvpError}</p>}
+          </Card>
+        )}
 
         {/* Hosts can't RSVP to their own event, so they get Edit and Delete
             above instead. On past events RSVPs are closed, so everyone else

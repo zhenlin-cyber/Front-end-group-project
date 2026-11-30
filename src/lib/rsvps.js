@@ -1,6 +1,6 @@
 import { doc, runTransaction, serverTimestamp } from 'firebase/firestore'
 import { db } from '../firebase'
-import { hasEnded, readEvent } from './events'
+import { EventEndedError, hasEnded, readEvent } from './events'
 
 // RSVP status. Older RSVPs without a status count as "going".
 export const GOING = 'going'
@@ -18,13 +18,9 @@ export class EventFullError extends Error {
   }
 }
 
-// Thrown when the event has already ended. Past events are locked.
-export class EventEndedError extends Error {
-  constructor() {
-    super('This event has ended.')
-    this.name = 'EventEndedError'
-  }
-}
+// Thrown when the event has already ended (defined with the events code,
+// since deleting an event checks it too).
+export { EventEndedError }
 
 // Thrown when the host tries to RSVP to their own event.
 export class HostRsvpError extends Error {

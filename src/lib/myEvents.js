@@ -45,16 +45,22 @@ export async function loadMyEvents(uid) {
   }
 }
 
-// How many Interested RSVPs each event has, 30 events per query.
+// How many Interested RSVPs each event has, 30 events per query. The query
+// filters on eventId alone and the status is checked here, so it runs on
+// Firestore's automatic single-field index (an eventId + status filter would
+// need a composite index to be deployed first).
 async function countInterested(ids) {
   const counts = new Map()
-  for (let i = 0; i < ids.length; i += IN_LIMIT) {
-    const snap = await getDocs(query(
-      collection(db, 'rsvps'),
-      where('eventId', 'in', ids.slice(i, i + IN_LIMIT)),
-      where('status', '==', INTERESTED),
-    ))
-    snap.docs.forEach((d) => counts.set(d.data().eventId, (counts.get(d.data().eventId) || 0) + 1))
+  const chunks = []
+  for (let i = 0; i < ids.length; i += IN_LIMIT) chunks.push(ids.slice(i, i + IN_LIMIT))
+  const snaps = await Promise.all(
+    chunks.map((chunk) => getDocs(query(collection(db, 'rsvps'), where('eventId', 'in', chunk)))),
+  )
+  for (const snap of snaps) {
+    for (const d of snap.docs) {
+      const data = d.data()
+      if (rsvpStatus(data) === INTERESTED) counts.set(data.eventId, (counts.get(data.eventId) || 0) + 1)
+    }
   }
   return counts
 }

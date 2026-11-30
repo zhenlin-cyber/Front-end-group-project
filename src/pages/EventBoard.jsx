@@ -6,7 +6,7 @@ import EventCard, { rsvpSummary } from '../components/EventCard'
 import { useAuth } from '../context/authContext'
 import { db } from '../firebase'
 import { ACTIVITY_TYPES, readEvent } from '../lib/events'
-import { INTERESTED } from '../lib/rsvps'
+import { INTERESTED, rsvpStatus } from '../lib/rsvps'
 import searchIcon from '../assets/board/search.svg'
 
 // Only events with a real latitude/longitude can be pinned on the map.
@@ -61,22 +61,43 @@ export default function EventBoard() {
 
   // "Interested" counts for the result cards. Events only store the going
   // count, so these are tallied from RSVPs (members only, per firestore.rules).
+  // Only RSVPs for events still on the board are read, so the cost follows
+  // what's on the map rather than every RSVP ever made. The listeners restart
+  // only when that set of events changes (an event is posted, deleted or
+  // ends), not on searches or other edits. Doc IDs can't contain '/', so it
+  // joins the IDs safely.
   const uid = user?.uid
+  const liveIds = useMemo(
+    () => (events || [])
+      .filter((event) => (event.expiresAt?.toMillis?.() ?? Infinity) > now)
+      .map((event) => event.id)
+      .sort()
+      .join('/'),
+    [events, now],
+  )
   useEffect(() => {
-    if (!uid) return
-    return onSnapshot(
-      query(collection(db, 'rsvps'), where('status', '==', INTERESTED)),
+    if (!uid || !liveIds) return
+    const ids = liveIds.split('/')
+    // Firestore allows 30 values in an `in` filter. The query filters on
+    // eventId alone (no composite index needed) and the status is checked here.
+    const chunks = []
+    for (let i = 0; i < ids.length; i += 30) chunks.push(ids.slice(i, i + 30))
+    const perChunk = chunks.map(() => ({}))
+    const stops = chunks.map((chunk, i) => onSnapshot(
+      query(collection(db, 'rsvps'), where('eventId', 'in', chunk)),
       (snap) => {
         const counts = {}
         snap.docs.forEach((d) => {
-          const id = d.data().eventId
-          if (typeof id === 'string') counts[id] = (counts[id] || 0) + 1
+          const data = d.data()
+          if (rsvpStatus(data) === INTERESTED) counts[data.eventId] = (counts[data.eventId] || 0) + 1
         })
-        setInterested({ uid, counts })
+        perChunk[i] = counts
+        setInterested({ uid, counts: Object.assign({}, ...perChunk) })
       },
       (err) => console.error('Interested counts failed:', err),
-    )
-  }, [uid])
+    ))
+    return () => stops.forEach((stop) => stop())
+  }, [uid, liveIds])
   const interestedCounts = uid && interestedResult.uid === uid ? interestedResult.counts : null
 
   // Posts expire when the event ends. Find the next one to expire and set a

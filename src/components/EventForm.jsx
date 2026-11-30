@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ACTIVITY_TYPES } from '../lib/events'
+import { ACTIVITY_TYPES, CapacityBelowGoingError } from '../lib/events'
 import { BackLink, Button, ButtonGroup, ChoiceChips, Field, Input, Stack, Textarea, Title } from './ui'
 import LocationPicker from './LocationPicker'
 
@@ -45,6 +45,9 @@ export function formFromEvent(event) {
   }
 }
 
+const capacityError = (going) =>
+  `${going} people are already going, so keep at least ${going} spots.`
+
 // Returns { errors, event } — event is ready to save when errors is empty.
 // `minCapacity` is the smallest allowed number of spots (people already going).
 function validate(form, minCapacity) {
@@ -77,7 +80,7 @@ function validate(form, minCapacity) {
     if (!Number.isInteger(capacity) || capacity < 2) {
       errors.capacity = 'Use a whole number, 2 or more.'
     } else if (capacity < minCapacity) {
-      errors.capacity = `${minCapacity} people are already going, so keep at least ${minCapacity} spots.`
+      errors.capacity = capacityError(minCapacity)
     }
   }
 
@@ -106,7 +109,8 @@ function validate(form, minCapacity) {
 //   submitLabel  and savingLabel for the main button ("Post event" / "Posting…")
 //   onSave(event)  saves; throw to show `saveError` and let the host retry
 //   onCancel     the Cancel button
-//   minCapacity  people already going (spots can't drop below it)
+//   minCapacity  people already going (spots can't drop below it); keep it
+//                live, since people can RSVP while the host is editing
 //   busy         another action (like deleting) is running: lock the form
 //   footer       extra content under the buttons (e.g. Delete event)
 export default function EventForm({
@@ -127,6 +131,10 @@ export default function EventForm({
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
   const [submitError, setSubmitError] = useState('')
+  // The going count a rejected save reported, in case it's newer than the
+  // `minCapacity` prop.
+  const [savedGoing, setSavedGoing] = useState(0)
+  const goingFloor = Math.max(minCapacity, savedGoing)
   // Set synchronously, so a double click can't start a second save before
   // `saving` re-renders the button as disabled.
   const savingRef = useRef(false)
@@ -151,7 +159,7 @@ export default function EventForm({
 
   const submit = async (e) => {
     e.preventDefault()
-    const { errors: found, event } = validate(form, minCapacity)
+    const { errors: found, event } = validate(form, goingFloor)
     setErrors(found)
     if (Object.keys(found).length || savingRef.current || busy) return
     savingRef.current = true
@@ -161,8 +169,14 @@ export default function EventForm({
       await onSave(event)
       // The page navigates away on success.
     } catch (err) {
-      console.error(err)
-      setSubmitError(saveError)
+      if (err instanceof CapacityBelowGoingError) {
+        // People RSVPed since the form's count; point at the Spots field.
+        setSavedGoing(err.goingCount)
+        setErrors((errs) => ({ ...errs, capacity: capacityError(err.goingCount) }))
+      } else {
+        console.error(err)
+        setSubmitError(saveError)
+      }
       savingRef.current = false
       setSaving(false)
     }

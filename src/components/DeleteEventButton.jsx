@@ -1,18 +1,33 @@
 import { useState } from 'react'
-import { deleteEvent } from '../lib/events'
+import { deleteEvent, EventEndedError, hasEnded } from '../lib/events'
 import { Button } from './ui'
 import trashIcon from '../assets/board/trash.svg'
 
 // The red "Delete event" button (Figma host view and edit event). Deleting
 // can't be undone, so the first click asks right here on the page; the second
 // deletes. `onBusy(true|false)` reports while the delete is running, and
-// `onDeleted()` runs once it's gone.
-export default function DeleteEventButton({ eventId, onDeleted, onBusy, disabled = false, className = '' }) {
+// `onDeleted()` runs once it's gone. `event` is the event (from readEvent):
+// ended events can't be deleted, so both clicks check its end time, and
+// deleteEvent checks again against the saved event.
+export default function DeleteEventButton({ event, onDeleted, onBusy, disabled = false, className = '' }) {
+  const eventId = event.id
   const [confirming, setConfirming] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState('')
 
+  const endedMessage = "This event has ended, so it can't be deleted."
+
+  const confirm = () => {
+    setError(hasEnded(event) ? endedMessage : '')
+    setConfirming(!hasEnded(event))
+  }
+
   const remove = async () => {
+    if (hasEnded(event)) {
+      setConfirming(false)
+      setError(endedMessage)
+      return
+    }
     setDeleting(true)
     onBusy?.(true)
     setError('')
@@ -20,8 +35,13 @@ export default function DeleteEventButton({ eventId, onDeleted, onBusy, disabled
       await deleteEvent(eventId)
       onDeleted()
     } catch (err) {
-      console.error(err)
-      setError("Couldn't delete the event. Try again.")
+      if (err instanceof EventEndedError) {
+        setConfirming(false)
+        setError(endedMessage)
+      } else {
+        console.error(err)
+        setError("Couldn't delete the event. Try again.")
+      }
       setDeleting(false)
       onBusy?.(false)
     }
@@ -29,10 +49,13 @@ export default function DeleteEventButton({ eventId, onDeleted, onBusy, disabled
 
   if (!confirming) {
     return (
-      <Button className={`ed-delete ${className}`.trim()} disabled={disabled} onClick={() => setConfirming(true)}>
-        <img src={trashIcon} alt="" width="18" height="18" />
-        Delete event
-      </Button>
+      <>
+        <Button className={`ed-delete ${className}`.trim()} disabled={disabled} onClick={confirm}>
+          <img src={trashIcon} alt="" width="18" height="18" />
+          Delete event
+        </Button>
+        {error && <p className="error" role="alert">{error}</p>}
+      </>
     )
   }
 

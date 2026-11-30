@@ -127,7 +127,8 @@ service cloud.firestore {
         && request.resource.data.get('goingCount', 0) == 0
         && request.resource.data.createdAt == request.time;
       // Only the host can edit the event, can't hand it to someone else,
-      // can't touch goingCount directly, and must keep it a valid event.
+      // can't touch goingCount directly, can't set capacity below it, and
+      // must keep it a valid event.
       // Once it has ended its times are frozen, so it can't be reopened for
       // RSVPs (which would also let past "going" counts toward badges change).
       allow update: if signedIn()
@@ -136,6 +137,9 @@ service cloud.firestore {
         && request.resource.data.hostId == resource.data.hostId
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.get('goingCount', 0) == resource.data.get('goingCount', 0)
+        // Spots can't drop below the people already going.
+        && (request.resource.data.get('capacity', null) == null
+            || request.resource.data.capacity >= request.resource.data.get('goingCount', 0))
         && (isOpen(resource.data)
             || (request.resource.data.startsAt == resource.data.get('startsAt', null)
                 && request.resource.data.endsAt == resource.data.get('endsAt', null)
@@ -149,8 +153,11 @@ service cloud.firestore {
         && request.resource.data.goingCount >= 0
         && (resource.data.get('capacity', null) == null
             || request.resource.data.goingCount <= resource.data.capacity);
+      // Hosts can delete their event until it ends. After that it's part of
+      // people's history (and badges), so it stays.
       allow delete: if signedIn()
-        && resource.data.hostId == request.auth.uid;
+        && resource.data.hostId == request.auth.uid
+        && isOpen(resource.data);
     }
 
     // ---------- rsvps/{eventId_userId} ----------
@@ -187,6 +194,13 @@ service cloud.firestore {
         && (!exists(eventPath(resource.data.eventId))
             || (eventOpen(resource.data.eventId)
                 && goingCountMoves(resource.data.eventId, 0 - (isGoing(resource.data) ? 1 : 0))));
+      // Deleting an event takes its RSVPs (names and photos) with it: the host
+      // can delete them in the same write as the event, and once the event is
+      // gone anyone signed in can clear what's left (deleteEvent's sweep).
+      allow delete: if signedIn()
+        && !existsAfter(eventPath(resource.data.eventId))
+        && (!exists(eventPath(resource.data.eventId))
+            || get(eventPath(resource.data.eventId)).data.hostId == request.auth.uid);
     }
   }
 }
