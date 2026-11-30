@@ -26,6 +26,14 @@ export class EventEndedError extends Error {
   }
 }
 
+// Thrown when the host tries to RSVP to their own event.
+export class HostRsvpError extends Error {
+  constructor() {
+    super("Hosts can't RSVP to their own event.")
+    this.name = 'HostRsvpError'
+  }
+}
+
 const isGoing = (snap) => snap.exists() && rsvpStatus(snap.data()) === GOING
 
 // Each event keeps a `goingCount`. Every RSVP change updates the RSVP and the
@@ -33,7 +41,9 @@ const isGoing = (snap) => snap.exists() && rsvpStatus(snap.data()) === GOING
 // count doesn't match the RSVP change or would pass `capacity`. If two people
 // race for the last spot, Firestore retries the slower transaction, which then
 // sees the event is full.
-async function changeRsvp(eventId, uid, write) {
+// Hosts can't RSVP to their own event, but can still remove an RSVP made
+// before that rule existed (`removing`).
+async function changeRsvp(eventId, uid, write, { removing = false } = {}) {
   const eventRef = doc(db, 'events', eventId)
   const rsvpRef = doc(db, 'rsvps', `${eventId}_${uid}`)
 
@@ -42,6 +52,7 @@ async function changeRsvp(eventId, uid, write) {
     const willGo = write(tx, rsvpRef, rsvpSnap)
     if (!eventSnap.exists()) return // event deleted; just tidy up the RSVP
     if (hasEnded(readEvent(eventSnap))) throw new EventEndedError() // the rules check the same
+    if (!removing && eventSnap.data().hostId === uid) throw new HostRsvpError() // so do these
 
     const delta = (willGo ? 1 : 0) - (isGoing(rsvpSnap) ? 1 : 0)
     if (delta === 0) return
@@ -80,5 +91,5 @@ export function removeRsvp(eventId, uid) {
   return changeRsvp(eventId, uid, (tx, ref, existing) => {
     if (existing.exists()) tx.delete(ref)
     return false
-  })
+  }, { removing: true })
 }

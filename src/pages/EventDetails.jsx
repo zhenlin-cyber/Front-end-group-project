@@ -190,12 +190,15 @@ export default function EventDetails() {
             />
           )}
 
-          {/* Past events: RSVPs are closed, so the host gets no RSVP card and
-              everyone else just sees what they'd said. */}
+          {/* Hosts can't RSVP to their own event, so they get a note instead of
+              buttons (and nothing once it's over). On past events RSVPs are
+              closed, so everyone else just sees what they'd said. */}
           {!(ended && isHost) && (
             <Card as="section">
               <Label>RSVP</Label>
-              {ended ? (
+              {isHost ? (
+                <Body className="ed-ended">You're hosting this event.</Body>
+              ) : ended ? (
                 <Body className="ed-ended">
                   {myStatus === GOING
                     ? 'You marked yourself as going.'

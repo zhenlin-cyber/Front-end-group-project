@@ -40,6 +40,11 @@ service cloud.firestore {
       return isOpen(get(eventPath(eventId)).data);
     }
 
+    // Hosts can't RSVP to their own event.
+    function notHost(eventId) {
+      return get(eventPath(eventId)).data.hostId != request.auth.uid;
+    }
+
     function validStatus(rsvp) {
       return rsvp.get('status', 'going') in ['going', 'interested'];
     }
@@ -162,6 +167,7 @@ service cloud.firestore {
         && validStatus(request.resource.data)
         && exists(eventPath(request.resource.data.eventId))
         && eventOpen(request.resource.data.eventId)
+        && notHost(request.resource.data.eventId)
         && goingCountMoves(request.resource.data.eventId,
              (isGoing(request.resource.data) ? 1 : 0));
       // Users can update their own RSVP (e.g. checkedIn, status) but not move it.
@@ -171,8 +177,10 @@ service cloud.firestore {
         && request.resource.data.eventId == resource.data.eventId
         && validStatus(request.resource.data)
         && eventOpen(resource.data.eventId)
+        && notHost(resource.data.eventId)
         && goingCountMoves(resource.data.eventId,
              (isGoing(request.resource.data) ? 1 : 0) - (isGoing(resource.data) ? 1 : 0));
+      // Hosts may still delete an RSVP to their own event made before notHost().
       // If the event is already gone there's no count to keep in step.
       allow delete: if signedIn()
         && resource.data.userId == request.auth.uid
