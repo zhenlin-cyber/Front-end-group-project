@@ -36,7 +36,7 @@ function makePin(event) {
   if (emoji) {
     const glyph = document.createElement('span')
     glyph.className = 'icon map-marker__icon'
-    glyph.style.setProperty('--icon-size', '24px')
+    glyph.style.setProperty('--icon-size', '20px')
     glyph.textContent = emoji
     pin.append(glyph)
   } else {

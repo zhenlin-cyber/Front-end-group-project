@@ -17,14 +17,16 @@
   --color-experiences: #8a38f5;
   --color-nature: #206611;
   --color-arts: #c34d29;
-  --color-hint: #606060;          /* placeholder text in the board search */
+  --color-hint: #606060;
+  --color-tile: #efefed;          /* stat tiles in the profile menu */          /* placeholder text in the board search */
 
   /* Type */
   --font-sans: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --text-sm: 14px;     /* body, labels, buttons */
-  --text-title: 32px;  /* page title */
+  --text-title: 28px;  /* page title */
   --leading-body: 1.5;
   --weight-regular: 400;
+  --weight-medium: 500;
   --weight-semibold: 600;
   --weight-bold: 700;
 

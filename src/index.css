@@ -37,36 +37,67 @@ a { color: inherit; text-decoration: none; }
 .activity--none { --activity: var(--color-placeholder); }
 
 /* ---------- Navbar ---------- */
-/* From the Figma board frame: off-white bar, 32px logo, outlined buttons and
-   the profile picture on the right. */
+/* From the Figma board frame, scaled down: off-white bar, logo, outlined
+   buttons and the profile picture on the right. */
 .navbar {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
-  min-height: 76px; padding: var(--space-1) var(--space-3);
+  min-height: 60px; padding: var(--space-1) var(--space-3);
   background: var(--color-surface);
   border-bottom: var(--border-width) solid var(--color-outline);
   font-size: var(--text-sm);
 }
-.brand { font-weight: var(--weight-bold); font-size: var(--text-title); line-height: normal; color: var(--color-ink); }
+.brand { font-weight: var(--weight-bold); font-size: 24px; line-height: normal; color: var(--color-ink); }
 .nav-user { display: flex; align-items: center; gap: var(--space-2); }
 .navbar .nav-button {
-  padding: var(--space-1) 12px; border-color: var(--color-outline);
-  background: var(--color-surface); font-size: 16px;
+  padding: 6px 10px; border-color: var(--color-outline);
+  background: var(--color-surface); font-size: var(--text-sm);
 }
-.navbar .nav-button .ui-button__label { display: inline-flex; align-items: center; gap: 10px; }
-.nav-profile { display: block; border-radius: 50%; }
+.navbar .nav-button .ui-button__label { display: inline-flex; align-items: center; gap: 6px; }
+/* Profile picture button and the menu it opens (Figma "user profile menu"). */
+.profile-menu { position: relative; }
+.nav-profile {
+  display: block; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer;
+}
 .nav-profile .ui-avatar { transition: box-shadow var(--motion-fast) var(--ease-out); }
 .nav-profile:hover .ui-avatar { box-shadow: 0 0 0 2px var(--color-ink); }
-.nav-profile:focus-visible { outline-offset: 3px; border-radius: 50%; }
+/* Open: a black ring just inside the edge. */
+.nav-profile[aria-expanded="true"] .ui-avatar { outline: 3px solid var(--color-ink); outline-offset: -3px; }
+.nav-profile:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 3px; }
+.profile-menu__panel {
+  position: absolute; top: calc(100% + var(--space-2)); right: 0; z-index: 20;
+  width: min(290px, calc(100vw - 2 * var(--space-2)));
+  display: flex; flex-direction: column; align-items: center; gap: var(--space-2);
+  padding: var(--space-3) var(--space-2);
+  background: var(--color-surface); border: var(--border-width) solid var(--color-outline);
+  border-radius: var(--radius-card);
+  text-align: center; color: var(--color-ink);
+  animation: map-detail-in var(--motion-medium) var(--ease-out) both;
+}
+.profile-menu__panel p { margin: 0; overflow-wrap: anywhere; }
+.profile-menu__who { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+.profile-menu__name { font-size: 20px; font-weight: var(--weight-semibold); }
+.profile-menu__email { font-size: 13px; font-weight: var(--weight-medium); }
+.profile-menu__stats { display: flex; gap: var(--space-1); width: 100%; }
+.profile-menu__stat {
+  flex: 1; height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px; border-radius: var(--radius-card); background: var(--color-tile);
+}
+.profile-menu__stat strong { font-size: 36px; font-weight: var(--weight-bold); line-height: normal; }
+.profile-menu__stat span { font-size: 13px; font-weight: var(--weight-medium); }
+.profile-menu .profile-menu__signout {
+  width: 100%; padding: 6px 10px; font-size: var(--text-sm);
+  border-color: var(--color-outline); background: var(--color-surface);
+}
 /* Narrow screens: icon-only buttons and a smaller picture. */
 @media (max-width: 600px) {
-  .brand { font-size: 24px; }
-  .navbar .nav-button { padding: var(--space-1); }
+  .brand { font-size: 20px; }
+  .navbar .nav-button { padding: 6px; }
   .navbar .nav-button .ui-button__label { font-size: 0; gap: 0; }
-  .nav-profile .ui-avatar { width: 40px; height: 40px; }
+  .nav-profile .ui-avatar { width: 34px; height: 34px; }
+  .profile-menu__panel { position: fixed; top: 60px; right: var(--space-2); }
 }
 
 /* ---------- Centered page cards (login, profile, placeholders) ---------- */
-.profile-signout { margin-top: var(--space-2); }
 .page-card {
   max-width: 480px; margin: var(--space-5) auto;
   padding: var(--space-5) var(--space-3);
@@ -169,24 +200,24 @@ body:has(.board) #root { display: flex; flex-direction: column; height: 100dvh; 
 body:has(.board) main.container { flex: 1; min-height: 0; width: 100%; max-width: none; padding: 0; }
 body:has(.board) .page-enter { height: 100%; }
 
-.board { --board-inset: var(--space-3); --board-top: var(--space-3); position: relative; height: 100%; overflow: hidden; font-size: var(--text-sm); }
+.board { --board-inset: var(--space-3); --board-top: var(--space-2); --board-panel: 360px; position: relative; height: 100%; overflow: hidden; font-size: var(--text-sm); }
 .event-board-map { position: absolute; inset: 0; }
 .event-board-map-canvas { height: 100%; background: var(--color-hover); }
 .event-board-map-status {
   position: absolute; inset: 0; margin: 0; display: grid; place-items: center;
-  padding-left: calc(428px + var(--board-inset)); pointer-events: none;
+  padding-left: calc(var(--board-panel) + var(--board-inset)); pointer-events: none;
 }
 
 .board-toolbar {
   position: absolute; top: var(--board-top); left: var(--board-inset); right: var(--board-inset);
-  display: flex; align-items: center; gap: var(--space-2); pointer-events: none;
+  display: flex; align-items: center; gap: 12px; pointer-events: none;
 }
 .board-toolbar > * { pointer-events: auto; }
 .board-search {
-  flex: none; width: 428px; display: flex; align-items: center; gap: var(--space-2);
-  padding: var(--space-1) var(--space-2); background: var(--color-field);
+  flex: none; width: var(--board-panel); display: flex; align-items: center; gap: 10px;
+  padding: 6px 12px; background: var(--color-field);
   border: var(--border-width) solid var(--color-outline); border-radius: var(--radius-control);
-  font-size: 16px; cursor: text;
+  font-size: var(--text-sm); cursor: text;
 }
 .board-search:focus-within { outline: 2px solid var(--color-ink); outline-offset: 2px; }
 .board-search img { flex: none; }
@@ -196,12 +227,12 @@ body:has(.board) .page-enter { height: 100%; }
 }
 .board-search input::placeholder { color: var(--color-hint); opacity: 1; }
 
-.board-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.board-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .board-chip {
-  display: inline-flex; align-items: center; gap: var(--space-2);
-  padding: var(--space-1) var(--space-2); border: 2px solid var(--activity); border-radius: var(--radius-chip);
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px; border: 2px solid var(--activity); border-radius: var(--radius-chip);
   background: var(--color-surface); color: var(--activity); box-shadow: var(--shadow-float);
-  font: inherit; font-size: 16px; font-weight: var(--weight-semibold); line-height: normal; cursor: pointer;
+  font: inherit; font-size: var(--text-sm); font-weight: var(--weight-semibold); line-height: normal; cursor: pointer;
   transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out),
     transform var(--motion-fast) var(--ease-out);
 }
@@ -210,31 +241,30 @@ body:has(.board) .page-enter { height: 100%; }
 .board-chip:active { transform: scale(0.97); }
 .board-chip:focus-visible { outline: 2px solid var(--activity); outline-offset: 3px; }
 
-
 .board-results {
-  position: absolute; top: calc(var(--board-top) + 46px); /* 8px under the search bar */ bottom: var(--board-inset); left: var(--board-inset);
-  width: 428px; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2);
+  position: absolute; top: calc(var(--board-top) + 39px); /* 8px under the search bar */ bottom: var(--board-inset); left: var(--board-inset);
+  width: var(--board-panel); display: flex; flex-direction: column; gap: 12px; padding: 12px;
   background: var(--color-surface); border: var(--border-width) solid var(--color-outline);
   border-radius: var(--radius-card); box-shadow: var(--shadow-panel);
 }
-.board-results h2 { margin: 0; font-size: 24px; font-weight: var(--weight-semibold); line-height: normal; }
+.board-results h2 { margin: 0; font-size: 20px; font-weight: var(--weight-semibold); line-height: normal; }
 .board-results p { margin: 0; }
 /* Scrolls inside the panel; the padding leaves room for the cards' hover lift. */
 .board-results__list {
   list-style: none; flex: 1; min-height: 0; overflow-y: auto;
-  margin: -4px; padding: 4px; display: flex; flex-direction: column; gap: var(--space-2);
+  margin: -4px; padding: 4px; display: flex; flex-direction: column; gap: 10px;
 }
 .event-board-row { display: block; color: inherit; text-decoration: none; border-radius: var(--radius-card); }
-.board-card { flex-direction: row; align-items: center; gap: var(--space-4); background: var(--color-field); }
+.board-card { flex-direction: row; align-items: center; gap: var(--space-2); padding: 12px; background: var(--color-field); }
 .board-card__type {
-  flex: none; width: 36px; height: 36px; display: grid; place-items: center;
+  flex: none; width: 32px; height: 32px; display: grid; place-items: center;
   border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--activity) 15%, var(--color-field));
 }
-.board-card__text { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.board-card__text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .board-card__text p { overflow-wrap: anywhere; }
 .board-card__title { font-weight: var(--weight-semibold); }
-.board-card__rsvps { display: flex; align-items: center; gap: var(--space-2); }
+.board-card__rsvps { display: flex; align-items: center; gap: var(--space-1); }
 
 /* Pin clicked on the map: bottom right, clear of the results panel. */
 .board .map-detail { left: auto; right: var(--board-inset); bottom: var(--board-inset); }
@@ -255,15 +285,15 @@ body:has(.board) .page-enter { height: 100%; }
   .board .map-detail { left: var(--board-inset); }
 }
 
-/* Map pins: the Figma event marker in the event's activity color, growing on
+/* Map pins: the Figma event marker (at 80%) in the event's activity color, growing on
    hover, when picked, or when its result card is hovered. */
 .map-marker {
-  position: relative; width: 47px; height: 61.5px; color: var(--activity); cursor: pointer;
+  position: relative; width: 38px; height: 50px; color: var(--activity); cursor: pointer;
   transform-origin: 50% 100%; transition: transform var(--motion-fast) var(--ease-out);
 }
-.map-marker__pin { position: absolute; inset: 0; display: block; width: 47px; height: 61.5px; }
-.map-marker__circle { position: absolute; left: 9px; top: 8px; display: block; width: 30px; height: 30px; }
-.map-marker__icon { position: absolute; left: 11.5px; top: 11px; } /* centered on the 30px circle's spot */
+.map-marker__pin { position: absolute; inset: 0; display: block; width: 38px; height: 50px; }
+.map-marker__circle { position: absolute; left: 7px; top: 6.5px; display: block; width: 24px; height: 24px; }
+.map-marker__icon { position: absolute; left: 9px; top: 8.5px; } /* centered on the circle's spot */
 .map-marker:hover, .map-marker--highlight { transform: scale(1.15); }
 .map-marker--selected { transform: scale(1.3); }
 .activity--none.map-marker { color: var(--color-experiences); }

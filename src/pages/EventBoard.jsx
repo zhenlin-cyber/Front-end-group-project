@@ -50,7 +50,7 @@ const matchesSearch = (event, words) => {
 // Room the map leaves for the search bar and results panel when it zooms to
 // fit the pins (matches the layout in index.css; narrow screens stack instead).
 const MAP_PADDING = window.matchMedia('(min-width: 900px)').matches
-  ? { top: 96, right: 64, bottom: 64, left: 500 }
+  ? { top: 72, right: 64, bottom: 64, left: 420 }
   : 48
 
 // The event board (/board): a full-screen map of upcoming events, with search
@@ -140,7 +140,7 @@ export default function EventBoard() {
 
       <div className="board-toolbar">
         <label className="board-search">
-          <img src={searchIcon} alt="" width="18" height="18" />
+          <img src={searchIcon} alt="" width="16" height="16" />
           <span className="visually-hidden">Search events</span>
           <input
             type="search"
@@ -158,7 +158,7 @@ export default function EventBoard() {
               aria-pressed={activity === t.value}
               onClick={() => setActivity((current) => (current === t.value ? null : t.value))}
             >
-              <Icon name={t.value} size={16} />
+              <Icon name={t.value} size={14} />
               {t.label}
             </button>
           ))}
@@ -187,13 +187,13 @@ export default function EventBoard() {
                 <Link to={`/events/${encodeURIComponent(event.id)}`} className="event-board-row">
                   <Card className="board-card">
                     <span className={`board-card__type activity--${event.activityType || 'none'}`}>
-                      <Icon name={event.activityType} size={22} />
+                      <Icon name={event.activityType} size={18} />
                     </span>
                     <div className="board-card__text">
                       <p className="board-card__title">{event.title}</p>
                       <p>{formatWhen(event.startsAt, event.endsAt)}</p>
                       <p className="board-card__rsvps">
-                        <Icon name="person" size={16} />
+                        <Icon name="person" size={14} />
                         {rsvpSummary(event, interestedCounts ? interestedCounts[event.id] || 0 : null)}
                       </p>
                     </div>

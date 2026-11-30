@@ -2,15 +2,13 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { getUserStats, TIERS } from '../lib/badges'
 import { getUserProfile } from '../lib/users'
-import { Avatar, Body, Button, Card, Label, Title } from '../components/ui'
-import { useAuth } from '../context/authContext'
+import { Avatar, Body, Card, Label, Title } from '../components/ui'
 import TierBadge from '../components/TierBadge'
 
 // Profile page (/profile/:uid): name, photo, join date, events attended and
 // hosted, and the attendance tier (New / Regular / Local Fixture).
 export default function Profile() {
   const { uid } = useParams() // whose profile, from the URL
-  const { user, signOut } = useAuth()
   // `result.uid` records which profile was loaded, so switching between
   // profiles shows "Loading" without resetting state inside the effect.
   const [result, setResult] = useState({ uid: null, status: 'loading' })
@@ -71,11 +69,6 @@ export default function Profile() {
         <Body className="muted">
           {nextTier.min - stats.attended} more to reach <strong>{nextTier.label}</strong>
         </Body>
-      )}
-
-      {/* Your own profile is where you sign out (the navbar only has your picture). */}
-      {user?.uid === uid && (
-        <Button onClick={signOut} className="profile-signout">Sign out</Button>
       )}
     </Card>
   )
