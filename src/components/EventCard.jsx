@@ -30,23 +30,28 @@ export function rsvpSummary(event, interested) {
 
 // The Figma "event preview card", linking to the event page: activity icon on
 // a soft tile, then title, time and a `detail` line (with a person icon when
-// `person` is set). Used on the event board and My events.
-export default function EventCard({ event, detail, person = false }) {
+// `person` is set). Used on the event board and My events, and unlinked
+// (`linked={false}`) for the landing page's example events.
+export default function EventCard({ event, detail, person = false, linked = true }) {
+  const card = (
+    <Card className="board-card">
+      <span className={`board-card__type activity--${event.activityType || 'none'}`}>
+        <Icon name={event.activityType} size={28} />
+      </span>
+      <div className="board-card__text">
+        <p className="board-card__title">{event.title}</p>
+        <p>{formatWhen(event.startsAt, event.endsAt)}</p>
+        <p className="board-card__rsvps">
+          {person && <img src={personIcon} alt="" width="14" height="15" />}
+          {detail}
+        </p>
+      </div>
+    </Card>
+  )
+  if (!linked) return card
   return (
     <Link to={`/events/${encodeURIComponent(event.id)}`} className="event-board-row">
-      <Card className="board-card">
-        <span className={`board-card__type activity--${event.activityType || 'none'}`}>
-          <Icon name={event.activityType} size={28} />
-        </span>
-        <div className="board-card__text">
-          <p className="board-card__title">{event.title}</p>
-          <p>{formatWhen(event.startsAt, event.endsAt)}</p>
-          <p className="board-card__rsvps">
-            {person && <img src={personIcon} alt="" width="14" height="15" />}
-            {detail}
-          </p>
-        </div>
-      </Card>
+      {card}
     </Link>
   )
 }
