@@ -17,8 +17,9 @@ export default function EventMap({ events }) {
     container.current.append(mapElement)
 
     async function showMap() {
-      const [{ Map, LatLngBounds }, { AdvancedMarkerElement }] = await Promise.all([
+      const [{ Map }, { LatLngBounds }, { AdvancedMarkerElement }] = await Promise.all([
         importMapsLibrary('maps'),
+        importMapsLibrary('core'),
         importMapsLibrary('marker'),
       ])
       if (cancelled) return

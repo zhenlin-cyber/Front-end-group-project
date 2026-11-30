@@ -3,9 +3,26 @@ import { DEFAULT_CENTER, hasMapsKey, importMapsLibrary } from '../lib/maps'
 import { Button, Field, Input } from './ui'
 import LocationCard from './LocationCard'
 
+const distanceFormat = new Intl.NumberFormat('en-US', {
+  style: 'unit',
+  unit: 'mile',
+  maximumFractionDigits: 1,
+})
+
+function distanceInMiles(from, to) {
+  const radians = (degrees) => degrees * Math.PI / 180
+  const fromLat = radians(from.lat)
+  const toLat = radians(to.lat())
+  const latDelta = toLat - fromLat
+  const lngDelta = radians(to.lng() - from.lng)
+  const a = Math.sin(latDelta / 2) ** 2 +
+    Math.cos(fromLat) * Math.cos(toLat) * Math.sin(lngDelta / 2) ** 2
+  return 2 * 3959 * Math.asin(Math.sqrt(Math.min(1, a)))
+}
+
 // Map you can click (or search) to choose where an event happens.
 // Calls onChange({ lat, lng, address, placeName }) whenever the pin moves.
-// placeName is the searched name, or '' when the pin was clicked or dragged.
+// placeName comes from the Places result, or is empty for a dropped pin.
 // While `disabled`, the map ignores clicks and the pin can't be dragged.
 export default function LocationPicker({ value, onChange, error, disabled = false }) {
   const canvasRef = useRef(null)
@@ -17,6 +34,7 @@ export default function LocationPicker({ value, onChange, error, disabled = fals
   const [attempt, setAttempt] = useState(0) // bumped by "Try again" to reload the map
   const [query, setQuery] = useState('')
   const [searching, setSearching] = useState(false)
+  const [matches, setMatches] = useState([])
   const [searchError, setSearchError] = useState('')
 
   useEffect(() => {
@@ -50,6 +68,7 @@ export default function LocationPicker({ value, onChange, error, disabled = fals
     const id = startSelection()
     setSearchError('')
     setSearching(false) // any search still running is now out of date
+    setMatches([])
     // A dropped pin has no place name, so any name from an earlier search no
     // longer applies.
     placePin(latLng, { address: '', placeName: '' })
@@ -70,6 +89,8 @@ export default function LocationPicker({ value, onChange, error, disabled = fals
 
   useEffect(() => {
     let cancelled = false
+    let clickListener
+    let dragListener
     Promise.all([importMapsLibrary('maps'), importMapsLibrary('marker'), importMapsLibrary('geocoding')])
       .then(([{ Map }, { Marker }, { Geocoder }]) => {
         if (cancelled) return
@@ -85,8 +106,8 @@ export default function LocationPicker({ value, onChange, error, disabled = fals
         markerRef.current = marker
         geocoderRef.current = new Geocoder()
 
-        map.addListener('click', (e) => selectPointRef.current(e.latLng))
-        marker.addListener('dragend', (e) => selectPointRef.current(e.latLng))
+        clickListener = map.addListener('click', (e) => selectPointRef.current(e.latLng))
+        dragListener = marker.addListener('dragend', (e) => selectPointRef.current(e.latLng))
         setStatus('ready')
       })
       .catch((err) => {
@@ -95,6 +116,10 @@ export default function LocationPicker({ value, onChange, error, disabled = fals
       })
     return () => {
       cancelled = true
+      selectionRef.current += 1
+      clickListener?.remove()
+      dragListener?.remove()
+      markerRef.current?.setMap(null)
     }
   }, [attempt])
 
@@ -108,29 +133,62 @@ export default function LocationPicker({ value, onChange, error, disabled = fals
   }, [disabled, status])
 
   const search = async () => {
-    if (disabled || !query.trim() || status !== 'ready') return
+    const textQuery = query.trim()
+    if (disabled || searching || !textQuery || status !== 'ready') return
     const id = startSelection()
     setSearching(true)
     setSearchError('')
+    setMatches([])
+    const map = mapRef.current
+    const center = map.getCenter()?.toJSON() || DEFAULT_CENTER
+    const locationBias = map.getBounds() || center
     try {
-      const { results } = await geocoderRef.current.geocode({
-        address: query,
-        // Prefer results near where the map is looking.
-        bounds: mapRef.current.getBounds() || undefined,
+      const { Place } = await importMapsLibrary('places')
+      if (!isCurrent(id)) return
+      const { places } = await Place.searchByText({
+        textQuery,
+        fields: ['id', 'displayName', 'formattedAddress', 'location'],
+        locationBias,
+        maxResultCount: 5,
       })
-      if (!isCurrent(id)) return // host clicked, dragged or searched again meanwhile
-      const top = results[0]
-      if (!top) throw new Error('no results')
-      mapRef.current.setZoom(16)
-      placePin(top.geometry.location, {
-        address: top.formatted_address,
-        placeName: top.types.includes('street_address') ? '' : query.trim(),
-      })
-    } catch {
-      if (isCurrent(id)) setSearchError("Couldn't find that place. Try a full address, or click the map.")
+      if (!isCurrent(id)) return // the host may have clicked, dragged or searched again
+      const ranked = places
+        .filter((place) => place.location)
+        .map((place) => ({
+          id: place.id,
+          location: place.location,
+          name: place.displayName || place.formattedAddress || textQuery,
+          address: place.formattedAddress || '',
+          distance: distanceInMiles(center, place.location),
+        }))
+        .sort((a, b) => a.distance - b.distance)
+
+      if (!ranked.length) throw new Error('ZERO_RESULTS')
+      setMatches(ranked)
+    } catch (err) {
+      if (!isCurrent(id)) return
+      const status = [err?.code, err?.message, String(err)].join(' ')
+      if (status.includes('ZERO_RESULTS')) {
+        setSearchError("No location matched. Try adding the city or entering a full street address.")
+      } else if (/REQUEST_DENIED|PERMISSION_DENIED|API_KEY_SERVICE_BLOCKED/i.test(status)) {
+        setSearchError("Google denied location search. Check the Maps key's Places API (New) access, or click the map to drop a pin.")
+      } else if (/OVER_QUERY_LIMIT|RESOURCE_EXHAUSTED/i.test(status)) {
+        setSearchError("Google's location search limit was reached. Try again later, or click the map to drop a pin.")
+      } else {
+        console.error('Location search failed:', err)
+        setSearchError("Location search is unavailable. Try again, or click the map to drop a pin.")
+      }
     } finally {
       if (isCurrent(id)) setSearching(false)
     }
+  }
+
+  const chooseMatch = (match) => {
+    if (disabled) return
+    startSelection()
+    setMatches([])
+    mapRef.current.setZoom(16)
+    placePin(match.location, { address: match.address, placeName: match.name })
   }
 
   const map =
@@ -158,7 +216,15 @@ export default function LocationPicker({ value, onChange, error, disabled = fals
             type="search"
             placeholder="e.g. Berkeley Bowl or 2020 Oregon St"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value)
+              setMatches([])
+              setSearchError('')
+              if (searching) {
+                startSelection()
+                setSearching(false)
+              }
+            }}
             onKeyDown={(e) => {
               // Lives inside the page's form, so Enter searches instead of submitting it.
               if (e.key === 'Enter') {
@@ -168,12 +234,30 @@ export default function LocationPicker({ value, onChange, error, disabled = fals
             }}
             invalid={Boolean(searchError || error)}
             aria-describedby={searchError || error ? 'location-search-message' : undefined}
-            disabled={status !== 'ready'}
+            disabled={disabled || status !== 'ready'}
           />
-          <Button onClick={search} disabled={searching || status !== 'ready'}>
+          <Button onClick={search} disabled={disabled || searching || !query.trim() || status !== 'ready'}>
             {searching ? 'Searching…' : 'Search'}
           </Button>
         </div>
+        <div role="status" className="location-search-status">
+          {matches.length > 0 && `${matches.length} ${matches.length === 1 ? 'match' : 'matches'} · Closest to map center first`}
+        </div>
+        {matches.length > 0 && (
+          <ul className="location-search-results" aria-label="Matching locations">
+            {matches.map((match) => (
+              <li key={match.id}>
+                <button type="button" onClick={() => chooseMatch(match)} disabled={disabled}>
+                  <span>
+                    <strong>{match.name}</strong>
+                    {match.address && match.address !== match.name && <span className="muted">{match.address}</span>}
+                  </span>
+                  <span className="muted">{distanceFormat.format(match.distance)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </Field>
     </LocationCard>
   )

@@ -98,6 +98,21 @@ a { color: inherit; text-decoration: none; }
 .ds-section > div { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 
 .location-search { display: flex; gap: var(--space-1); }
+.location-search-status { font-size: var(--text-sm); color: var(--muted); }
+.location-search-status:empty { display: none; }
+.location-search-results { list-style: none; margin: 0; padding: 0; }
+.location-search-results li + li { margin-top: var(--space-1); }
+.location-search-results button {
+  display: flex; justify-content: space-between; align-items: baseline;
+  gap: var(--space-2); width: 100%; padding: var(--space-2);
+  border: 1px solid var(--border); border-radius: var(--radius-control);
+  background: var(--bg); color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.location-search-results button:hover:not(:disabled) { border-color: var(--color-ink); }
+.location-search-results button:disabled { cursor: default; }
+.location-search-results button > :first-child { display: grid; gap: 4px; }
+.location-search-results button > :last-child { white-space: nowrap; }
+
 /* ---------- Event board ---------- */
 .event-board-map {
   overflow: hidden;

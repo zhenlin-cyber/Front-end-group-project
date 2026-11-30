@@ -1,7 +1,7 @@
 // Loads the Google Maps JavaScript API once and shares it.
 //   const { Map } = await importMapsLibrary('maps')
-// Needs VITE_GOOGLE_MAPS_API_KEY with the "Maps JavaScript API" and
-// "Geocoding API" enabled in Google Cloud Console.
+// Uses VITE_GOOGLE_MAPS_API_KEY. Standard keys need Maps JavaScript API,
+// Places API (New) for text search, and Geocoding API for reverse lookup.
 let loading
 
 // How long to wait for the script before giving up, so a stalled request
